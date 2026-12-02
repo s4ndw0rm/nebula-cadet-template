@@ -2,7 +2,7 @@
 """ctf - Nebula cadet console.
 
 Your interface to the Nebula labs: start disposable lab environments,
-ask for hints and submit the NEBULA{...} flags you find.
+ask for hints and submit the NEBULA{...} flags you find to Nebula HQ.
 
 Run `ctf help` to see all commands.
 """
@@ -14,20 +14,26 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 NEBULA = os.path.join(ROOT, ".nebula")
 AGENT = os.path.join(NEBULA, "bin", "nebula-agent")
 LABS_DIR = os.path.join(NEBULA, "labs")
-PROFILE = os.path.join(NEBULA, "profile.json")
-LOG = os.path.join(NEBULA, "progress", "log.jsonl")
 CONFIG = os.path.join(NEBULA, "config.json")
+
+# Personal state lives in your home folder, outside the repository.
+STATE = os.environ.get("NEBULA_STATE", os.path.join(os.path.expanduser("~"), ".nebula"))
+PROFILE = os.path.join(STATE, "profile.json")
+CACHE = os.path.join(STATE, "progress.json")
+OUTBOX = os.path.join(STATE, "outbox.jsonl")
 
 # ----------------------------------------------------------------- styling
 _TTY = sys.stdout.isatty()
 
 
-def _c(code: str, text: str) -> str:
+def _c(code, text):
     return f"\033[{code}m{text}\033[0m" if _TTY else text
 
 
@@ -40,16 +46,16 @@ def yellow(t): return _c("1;33", t)
 def red(t): return _c("1;31", t)
 
 
-def die(msg: str, code: int = 1) -> None:
+def die(msg, code=1):
     print(red("✖ ") + msg)
     sys.exit(code)
 
 
-def info(msg: str) -> None:
+def info(msg):
     print(cyan("› ") + msg)
 
 
-# ----------------------------------------------------------------- data
+# ----------------------------------------------------------------- local data
 def load_json(path, default=None):
     try:
         with open(path) as fh:
@@ -58,11 +64,20 @@ def load_json(path, default=None):
         return default
 
 
-def config() -> dict:
+def save_json(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(data, fh, indent=2)
+    os.replace(tmp, path)
+    os.chmod(path, 0o600)
+
+
+def config():
     return load_json(CONFIG, {}) or {}
 
 
-def labs() -> dict:
+def labs():
     out = {}
     if os.path.isdir(LABS_DIR):
         for name in sorted(os.listdir(LABS_DIR)):
@@ -73,7 +88,7 @@ def labs() -> dict:
     return out
 
 
-def challenges() -> dict:
+def challenges():
     out = {}
     for lab in labs().values():
         for ch in lab["challenges"]:
@@ -81,116 +96,123 @@ def challenges() -> dict:
     return out
 
 
-def read_log() -> list:
-    entries = []
-    try:
-        with open(LOG) as fh:
-            for line in fh:
-                line = line.strip()
-                if line:
-                    try:
-                        entries.append(json.loads(line))
-                    except ValueError:
-                        pass
-    except OSError:
-        pass
-    return entries
+def profile():
+    return load_json(PROFILE)
 
 
-def solved() -> dict:
-    return {e["challenge"]: e for e in read_log() if e.get("type") == "solve"}
-
-
-def hints_used() -> dict:
-    used = {}
-    for e in read_log():
-        if e.get("type") == "hint":
-            used[e["challenge"]] = max(used.get(e["challenge"], 0), e.get("level", 0))
-    return used
-
-
-def now() -> str:
-    return _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-# ----------------------------------------------------------------- identity / git
-def run(cmd, **kw):
-    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, **kw)
-
-
-def repo_slug():
-    """Return (owner, repo) from the origin remote."""
-    r = run(["git", "remote", "get-url", "origin"])
-    m = re.search(r"github\.com[:/]([^/]+)/([^/]+?)(?:\.git)?/?$", r.stdout.strip())
-    if m:
-        return m.group(1), m.group(2)
-    gr = os.environ.get("GITHUB_REPOSITORY", "")
-    if "/" in gr:
-        return tuple(gr.split("/", 1))
-    return None, None
-
-
-def login() -> str:
-    owner, _ = repo_slug()
-    user = owner or os.environ.get("GITHUB_USER", "")
-    if not user:
-        die("I could not figure out your GitHub username. Are you inside your Codespace?")
-    return user
-
-
-def guard_not_template():
-    owner, repo = repo_slug()
-    tpl = config().get("template_repo", "")
-    if tpl and owner and f"{owner}/{repo}".lower() == tpl.lower():
-        die("You are working on the course TEMPLATE, not on your own copy.\n"
-            "  Go to the template page on GitHub, click 'Use this template' → 'Create a new repository',\n"
-            "  make it PRIVATE, and open a Codespace from YOUR new repository.")
-
-
-def git_save(message: str, paths: list) -> None:
-    """Commit the given paths and push. Never fails hard: progress stays saved locally."""
-    run(["git", "add", "--"] + paths)
-    c = run(["git", "commit", "-q", "-m", message, "--"] + paths)
-    if c.returncode != 0 and "nothing to commit" not in (c.stdout + c.stderr):
-        print(yellow("  ! Could not create the commit: ") + (c.stderr.strip() or c.stdout.strip()))
-        return
-    push(quiet=True)
-
-
-def push(quiet=False) -> bool:
-    p = run(["git", "push", "-q"])
-    if p.returncode != 0:
-        run(["git", "pull", "-q", "--rebase", "--autostash"])
-        p = run(["git", "push", "-q"])
-    if p.returncode == 0:
-        if not quiet:
-            print(green("✔ ") + "Progress synced with GitHub.")
-        else:
-            print(dim("  ↳ saved & pushed to GitHub (HQ will see it in a few minutes)"))
-        return True
-    print(yellow("  ! Saved locally but could not push to GitHub. Run `ctf sync` later."))
-    if not quiet:
-        print(dim("    " + p.stderr.strip()))
-    return False
-
-
-def unsynced() -> int:
-    r = run(["git", "rev-list", "--count", "@{u}..HEAD"])
-    try:
-        return int(r.stdout.strip())
-    except ValueError:
-        return 0
-
-
-def require_profile() -> dict:
-    prof = load_json(PROFILE)
-    if not prof:
+def require_profile():
+    prof = profile()
+    if not prof or not prof.get("key"):
         die("You are not registered yet. Run: " + bold("ctf register"))
     return prof
 
 
+def cache():
+    c = load_json(CACHE, {}) or {}
+    c.setdefault("solved", [])
+    c.setdefault("hints", {})
+    return c
+
+
+def save_cache(c):
+    save_json(CACHE, c)
+
+
+def now():
+    return _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+# ----------------------------------------------------------------- Nebula HQ
+class HQError(Exception):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+def hq_url():
+    url = (config().get("hq_url") or "").strip()
+    if not url or "YOUR-" in url:
+        die("Nebula HQ is not configured yet (.nebula/config.json). Tell your instructor.")
+    return url
+
+
+def hq(action, payload, retries=3):
+    """POST a JSON request to Nebula HQ. Raises HQError (HQ said no) or OSError (network)."""
+    body = json.dumps(dict(payload, action=action)).encode()
+    last = None
+    for attempt in range(retries):
+        try:
+            req = urllib.request.Request(hq_url(), data=body, method="POST",
+                                         headers={"Content-Type": "text/plain;charset=utf-8",
+                                                  "User-Agent": "nebula-ctf"})
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            if data.get("ok"):
+                return data
+            if data.get("error") == "busy" and attempt < retries - 1:
+                time.sleep(2 + 2 * attempt)
+                continue
+            raise HQError(data.get("error", "error"), data.get("message", "HQ refused the request."))
+        except (urllib.error.URLError, TimeoutError, ValueError, OSError) as e:
+            if isinstance(e, HQError):
+                raise
+            last = e
+            time.sleep(1 + 2 * attempt)
+    raise OSError(str(last))
+
+
+def queue(action, payload):
+    os.makedirs(STATE, exist_ok=True)
+    with open(OUTBOX, "a") as fh:
+        fh.write(json.dumps({"action": action, "payload": payload, "queued_at": now()}) + "\n")
+
+
+def flush_outbox(quiet=True):
+    """Send anything that could not reach HQ before. Returns the number still pending."""
+    try:
+        with open(OUTBOX) as fh:
+            items = [json.loads(line) for line in fh if line.strip()]
+    except (OSError, ValueError):
+        return 0
+    if not items:
+        return 0
+    pending = []
+    for it in items:
+        try:
+            res = hq(it["action"], it["payload"], retries=1)
+            if it["action"] == "submit" and res.get("valid"):
+                c = cache()
+                cid = it["payload"]["challenge"]
+                if cid not in c["solved"]:
+                    c["solved"].append(cid)
+                save_cache(c)
+        except HQError:
+            pass                      # HQ answered: nothing to retry
+        except OSError:
+            pending.append(it)
+    with open(OUTBOX, "w") as fh:
+        for it in pending:
+            fh.write(json.dumps(it) + "\n")
+    if not quiet:
+        sent = len(items) - len(pending)
+        if sent:
+            print(green("✔ ") + f"{sent} pending report(s) delivered to HQ.")
+        if pending:
+            print(yellow("! ") + f"{len(pending)} still pending: HQ is not reachable right now.")
+    return len(pending)
+
+
+def pending_count():
+    try:
+        with open(OUTBOX) as fh:
+            return sum(1 for line in fh if line.strip())
+    except OSError:
+        return 0
+
+
 # ----------------------------------------------------------------- docker
-def docker_ready(timeout=90) -> None:
+def docker_ready(timeout=90):
     if not shutil.which("docker"):
         die("Docker is not available in this environment.")
     start = time.time()
@@ -205,24 +227,29 @@ def docker_ready(timeout=90) -> None:
     die("Docker did not start. Try: Ctrl+Shift+P → 'Codespaces: Rebuild Container'.")
 
 
-def container_running(name: str) -> bool:
-    r = subprocess.run(["docker", "inspect", "-f", "{{.State.Running}}", name],
-                       capture_output=True, text=True)
+def container_running(name):
+    r = subprocess.run(["docker", "inspect", "-f", "{{.State.Running}}", name], capture_output=True, text=True)
     return r.stdout.strip() == "true"
 
 
-def get_lab(lab_id: str) -> dict:
+def get_lab(lab_id):
     all_labs = labs()
     if lab_id not in all_labs:
-        die(f"Unknown lab '{lab_id}'. Available: {', '.join(all_labs) or 'none'}")
+        die(f"Unknown lab '{lab_id}'. Available: {', '.join(all_labs) or 'none'}. "
+            f"New labs appear after {bold('ctf update')}.")
     return all_labs[lab_id]
+
+
+def agent_env():
+    return dict(os.environ, NEBULA_USER=require_profile()["login"])
 
 
 # ----------------------------------------------------------------- commands
 def cmd_help(_args):
-    print(magenta("\n  NEBULA :: cadet console") + dim("   (station VEGA-7)\n"))
+    print(magenta("\n  NEBULA :: cadet console") + dim("   (Aurora Station · SOC · Level 3)\n"))
     rows = [
-        ("ctf register", "Create your cadet profile (do this once)"),
+        ("ctf register", "Join the crew: create your cadet profile (once)"),
+        ("ctf update", "Download the newest labs and missions"),
         ("ctf list [lab]", "Show labs, challenges and what you have solved"),
         ("ctf mission <lab>", "Open the mission briefing of a lab"),
         ("ctf start <lab>", "Launch the lab environment and enter it"),
@@ -230,10 +257,11 @@ def cmd_help(_args):
         ("ctf reset <lab>", "Destroy and recreate a lab from scratch"),
         ("ctf stop <lab|all>", "Destroy a lab environment"),
         ("ctf hint <challenge>", "Get the next hint for a challenge"),
-        ("ctf submit <challenge> <flag>", "Submit a NEBULA{...} flag"),
+        ("ctf submit <challenge> <flag>", "Submit a NEBULA{...} flag to HQ"),
         ("ctf check <challenge>", "Run the automatic check of a task challenge"),
-        ("ctf status", "Your points and sync status"),
-        ("ctf sync", "Push pending progress to GitHub"),
+        ("ctf status", "Your points and rank"),
+        ("ctf board", "Show the link to the leaderboard"),
+        ("ctf sync", "Deliver reports that could not reach HQ"),
     ]
     for cmd, desc in rows:
         print(f"  {bold(cmd):<44} {desc}")
@@ -241,53 +269,100 @@ def cmd_help(_args):
 
 
 def cmd_register(_args):
-    guard_not_template()
-    prof = load_json(PROFILE)
-    user = login()
-    if prof:
-        print(green("✔ ") + f"Already registered as agent {bold(prof['alias'])}.")
-    else:
-        print(magenta("\n  Welcome to NEBULA, cadet.\n"))
-        print("  Choose an " + bold("agent alias") + ". It is what appears on the public leaderboard")
-        print("  (use 3-20 letters, numbers, - or _; don't use your real name if you prefer privacy).\n")
-        while True:
-            alias = input("  Agent alias: ").strip()
-            if re.fullmatch(r"[A-Za-z0-9_-]{3,20}", alias):
-                break
-            print(yellow("  Use 3-20 characters: letters, numbers, - or _."))
-        prof = {"alias": alias, "registered_at": now(), "version": 1}
-        os.makedirs(os.path.dirname(LOG), exist_ok=True)
-        with open(PROFILE, "w") as fh:
-            json.dump(prof, fh, indent=2)
-        if not os.path.exists(LOG):
-            open(LOG, "a").close()
-        git_save(f"ctf: register agent {alias}", [PROFILE, LOG])
-        print(green("\n✔ ") + f"Registered as agent {bold(alias)}.")
+    prof = profile()
+    if prof and prof.get("key"):
+        print(green("✔ ") + f"You are registered as agent {bold(prof['alias'])} ({prof['login']}).")
+        print("  Next: " + bold("ctf list") + "\n")
+        return
+    token = os.environ.get("GITHUB_TOKEN", "")
+    if not token:
+        die("I can't find your GitHub credential. Run this command inside your Codespace terminal.")
 
-    bot = config().get("hq_bot", "")
-    owner, repo = repo_slug()
-    if bot and owner:
-        print("\n  " + yellow("One last step (only once):") + " give Nebula HQ read access to your repository.")
-        print(f"  1. Open  {cyan(f'https://github.com/{owner}/{repo}/settings/access')}")
-        print(f"  2. Click 'Add people' and invite  {bold(bot)}")
-        print("  HQ accepts the invitation automatically and your points appear on the leaderboard.\n")
-    url = config().get("scoreboard_url")
-    if url:
-        print("  Leaderboard: " + cyan(url) + "\n")
+    print(magenta("\n  Welcome to Nebula, cadet.\n"))
+    print("  Choose an " + bold("agent alias") + ". It is the name the public leaderboard shows")
+    print("  (3-20 letters, numbers, - or _). Use a nickname if you prefer privacy.")
+    print(dim("  Registered before? Just press Enter to keep your old alias and your points.\n"))
+    while True:
+        alias = input("  Agent alias: ").strip()
+        if alias == "" or re.fullmatch(r"[A-Za-z0-9_-]{3,20}", alias):
+            pass
+        else:
+            print(yellow("  Use 3-20 characters: letters, numbers, - or _."))
+            continue
+        info("Contacting Nebula HQ...")
+        try:
+            res = hq("register", {"token": token, "alias": alias})
+        except HQError as e:
+            if e.code in ("alias_taken", "bad_alias"):
+                print(yellow("  " + e.message))
+                continue
+            die(e.message)
+        except OSError:
+            die("Nebula HQ is not reachable right now. Try again in a minute.")
+        break
+
+    save_json(PROFILE, {"login": res["login"], "alias": res["alias"], "key": res["key"], "registered_at": now()})
+    if res.get("returning"):
+        print(green("\n✔ ") + f"Welcome back, agent {bold(res['alias'])}. Your points are safe at HQ.")
+        refresh_status(quiet=True)
+    else:
+        print(green("\n✔ ") + f"Registered as agent {bold(res['alias'])} ({res['login']}).")
+    print("  Leaderboard: " + cyan(hq_url()))
     print("  Next: " + bold("ctf list") + "  and then  " + bold("ctf start lab01") + "\n")
-    _ = user
+
+
+def refresh_status(quiet=False):
+    """Ask HQ for progress and update the local cache. Returns the status dict or None."""
+    prof = profile()
+    if not prof or not prof.get("key"):
+        return None
+    flush_outbox()
+    try:
+        st = hq("status", {"key": prof["key"]}, retries=2)
+    except (HQError, OSError) as e:
+        if not quiet:
+            print(dim("  (HQ not reachable: showing your last known progress)"))
+        _ = e
+        return None
+    c = cache()
+    c["solved"] = sorted(set(st.get("solved", [])))
+    c["hints"] = {k: int(v) for k, v in (st.get("hints") or {}).items()}
+    c["synced_at"] = now()
+    save_cache(c)
+    return st
+
+
+def cmd_update(_args):
+    before = set(labs())
+    info("Downloading the newest labs from Nebula HQ...")
+    r = subprocess.run(["git", "-C", ROOT, "pull", "--ff-only", "--autostash", "-q"],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        print(red("✖ ") + "Could not update automatically.")
+        print(dim("  " + (r.stderr.strip() or r.stdout.strip())))
+        print("  If you edited files of the course, undo your changes with "
+              + bold("git stash") + " and run " + bold("ctf update") + " again.")
+        sys.exit(1)
+    new = sorted(set(labs()) - before)
+    if new:
+        for lab_id in new:
+            print(green("✔ ") + f"New mission available: {bold(lab_id)} - {labs()[lab_id]['title']}")
+    else:
+        print(green("✔ ") + "You already have the latest labs.")
 
 
 def cmd_list(args):
-    done = solved()
-    used = hints_used()
+    st = refresh_status()
+    c = cache()
+    done = set(c["solved"])
+    used = c["hints"]
     all_labs = labs()
     if args:
         all_labs = {args[0]: get_lab(args[0])}
     total = earned = 0
     for lab in all_labs.values():
-        pts = sum(c["points"] for c in lab["challenges"])
-        got = sum(c["points"] for c in lab["challenges"] if c["id"] in done)
+        pts = sum(ch["points"] for ch in lab["challenges"])
+        got = sum(ch["points"] for ch in lab["challenges"] if ch["id"] in done)
         total += pts
         earned += got
         print(f"\n  {magenta(lab['id'].upper())}  {bold(lab['title'])}   {dim(f'{got}/{pts} pts')}")
@@ -299,7 +374,7 @@ def cmd_list(args):
             print(f"   {mark} {ch['id']:<9} {ch['title']:<24} {ch['points']:>4} pts{kind}{htxt}")
             if ch["id"] not in done:
                 print(dim(f"               {ch['summary']}"))
-    print(f"\n  {bold('Total:')} {earned}/{total} pts\n")
+    print(f"\n  {bold('Total:')} {earned}/{total} pts" + (dim(f"   ·   rank {st['rank']} of {st['cadets']}") if st and st.get("rank") else "") + "\n")
 
 
 def cmd_mission(args):
@@ -320,7 +395,7 @@ def cmd_mission(args):
 def cmd_start(args, reset=False):
     if not args:
         die("Usage: ctf start <lab>")
-    require_profile()
+    prof = require_profile()
     lab = get_lab(args[0])
     name = lab["container"]
     docker_ready()
@@ -339,7 +414,7 @@ def cmd_start(args, reset=False):
 
     info(f"Launching {bold(lab['title'])} ...")
     cmd = ["docker", "run", "-d", "--name", name, "--hostname", lab.get("hostname", lab["id"]),
-           "-e", f"NEBULA_USER={login()}",
+           "-e", f"NEBULA_USER={prof['login']}",
            "-v", f"{AGENT}:/usr/local/lib/nebula-agent:ro",
            "--label", "nebula.lab=" + lab["id"]]
     if lab.get("network", "none") == "none":
@@ -349,8 +424,7 @@ def cmd_start(args, reset=False):
     if r.returncode != 0:
         die("Could not start the lab: " + r.stderr.strip())
 
-    env = dict(os.environ, NEBULA_USER=login())
-    p = subprocess.run([AGENT, "plant", lab["id"], name], env=env)
+    p = subprocess.run([AGENT, "plant", lab["id"], name], env=agent_env())
     if p.returncode != 0:
         die("Could not prepare your personal flags (agent error). Try `ctf reset " + lab["id"] + "`.")
 
@@ -377,10 +451,7 @@ def cmd_stop(args):
     if not args:
         die("Usage: ctf stop <lab|all>")
     docker_ready()
-    if args[0] == "all":
-        names = [lab["container"] for lab in labs().values()]
-    else:
-        names = [get_lab(args[0])["container"]]
+    names = [lab["container"] for lab in labs().values()] if args[0] == "all" else [get_lab(args[0])["container"]]
     for n in names:
         subprocess.run(["docker", "rm", "-f", n], capture_output=True)
     print(green("✔ ") + "Lab environment destroyed. Nothing of it exists anymore.")
@@ -400,11 +471,11 @@ def cmd_hint(args):
     cid = args[0]
     if cid not in chs:
         die(f"Unknown challenge '{cid}'. See `ctf list`.")
-    ch = chs[cid]
-    used = hints_used().get(cid, 0)
-    hints = ch.get("hints", [])
+    hints = chs[cid].get("hints", [])
     if not hints:
         die("No hints available for this challenge.")
+    c = cache()
+    used = int(c["hints"].get(cid, 0))
     for i in range(min(used, len(hints))):
         print(dim(f"  Hint {i + 1}: {hints[i]}"))
     if used >= len(hints):
@@ -412,43 +483,67 @@ def cmd_hint(args):
         return
     level = used + 1
     print(yellow(f"  Hint {level}/{len(hints)}: ") + hints[level - 1])
-    with open(LOG, "a") as fh:
-        fh.write(json.dumps({"type": "hint", "challenge": cid, "level": level, "ts": now()}) + "\n")
     print(dim("  (Hints are free. HQ just keeps count.)"))
-    git_save(f"ctf: hint {cid} #{level}", [LOG])
-    _ = prof
+    c["hints"][cid] = level
+    save_cache(c)
+    payload = {"key": prof["key"], "challenge": cid, "level": level}
+    try:
+        flush_outbox()
+        hq("hint", payload, retries=1)
+    except HQError:
+        pass
+    except OSError:
+        queue("hint", payload)
 
 
 def cmd_submit(args):
     if len(args) < 2:
         die("Usage: ctf submit <challenge> NEBULA{...}")
-    guard_not_template()
-    require_profile()
+    prof = require_profile()
     cid, flag = args[0], " ".join(args[1:]).strip().strip("'\"")
     chs = challenges()
     if cid not in chs:
-        die(f"Unknown challenge '{cid}'. See `ctf list`.")
-    if cid in solved():
-        print(green("✔ ") + f"You already captured {cid}. Nice try, though.")
-        return
+        die(f"Unknown challenge '{cid}'. See `ctf list` (or run `ctf update`).")
     if not re.fullmatch(r"NEBULA\{[a-z0-9_]+\}", flag):
         die("That does not look like a flag. Flags look like NEBULA{some_words_1a2b3c4d5e6f}.")
+    if cid in cache()["solved"]:
+        print(green("✔ ") + f"You already captured {cid}. Nice try, though.")
+        return
 
-    env = dict(os.environ, NEBULA_USER=login())
-    r = subprocess.run([AGENT, "verify", cid, flag], env=env)
-    if r.returncode != 0:
+    # 1. Instant local check (your flags are personal: someone else's will not pass).
+    if subprocess.run([AGENT, "verify", cid, flag], env=agent_env()).returncode != 0:
         print(red("✖ ") + "Incorrect flag. " + dim("Check for typos, or try `ctf hint " + cid + "`."))
         sys.exit(1)
 
+    # 2. Official record at Nebula HQ.
     ch = chs[cid]
-    with open(LOG, "a") as fh:
-        fh.write(json.dumps({"type": "solve", "challenge": cid, "flag": flag, "ts": now()}) + "\n")
-    total = sum(chs[c]["points"] for c in solved() if c in chs)
-    print()
-    print(green("  ★ FLAG CAPTURED ★  ") + bold(f"{ch['title']}") + yellow(f"  +{ch['points']} pts"))
-    print(dim(f"  Total: {total} pts"))
-    git_save(f"ctf: solved {cid}", [LOG])
-    print()
+    payload = {"key": prof["key"], "challenge": cid, "flag": flag}
+    try:
+        flush_outbox()
+        res = hq("submit", payload)
+    except HQError as e:
+        die("HQ did not accept it: " + e.message)
+    except OSError:
+        queue("submit", payload)
+        print(green("\n  ★ FLAG CAPTURED ★  ") + bold(ch["title"]) + yellow(f"  +{ch['points']} pts"))
+        print(yellow("  ! HQ is not reachable right now. Your flag is saved and will be delivered"))
+        print(yellow("    automatically next time (or run `ctf sync`).\n"))
+        return
+
+    c = cache()
+    if res.get("valid"):
+        if cid not in c["solved"]:
+            c["solved"].append(cid)
+        save_cache(c)
+        if res.get("already"):
+            print(green("✔ ") + f"HQ already had {cid} on your record.")
+            return
+        print()
+        print(green("  ★ FLAG CAPTURED ★  ") + bold(res.get("title", ch["title"])) + yellow(f"  +{res.get('points', ch['points'])} pts"))
+        print(dim(f"  Total: {res.get('total', '?')} pts   ·   recorded by Nebula HQ"))
+        print()
+    else:
+        print(red("✖ ") + "HQ rejected this flag. If you think it is correct, tell your instructor.")
 
 
 def cmd_check(args):
@@ -470,35 +565,44 @@ def cmd_check(args):
 
 
 def cmd_status(_args):
-    prof = load_json(PROFILE)
-    chs = challenges()
-    done = solved()
-    pts = sum(chs[c]["points"] for c in done if c in chs)
-    total = sum(c["points"] for c in chs.values())
+    prof = profile()
     print(magenta("\n  NEBULA :: cadet status"))
-    if prof:
-        print(f"  Agent:    {bold(prof['alias'])}   {dim('(' + login() + ')')}")
-    else:
-        print("  Agent:    " + yellow("not registered → ctf register"))
+    if not prof:
+        print("  Agent:    " + yellow("not registered → ctf register") + "\n")
+        return
+    st = refresh_status()
+    chs = challenges()
+    c = cache()
+    pts = sum(chs[x]["points"] for x in c["solved"] if x in chs)
+    total = sum(x["points"] for x in chs.values())
+    print(f"  Agent:    {bold(prof['alias'])}   {dim('(' + prof['login'] + ')')}")
     print(f"  Points:   {bold(str(pts))} / {total}")
-    print(f"  Flags:    {len(done)} / {len(chs)}")
-    pending = unsynced()
-    print("  Sync:     " + (green("up to date") if pending == 0 else yellow(f"{pending} commit(s) pending → ctf sync")))
-    url = config().get("scoreboard_url")
-    if url:
-        print("  Board:    " + cyan(url))
-    print()
+    print(f"  Flags:    {len([x for x in c['solved'] if x in chs])} / {len(chs)}")
+    if st and st.get("rank"):
+        print(f"  Rank:     {st['rank']} of {st['cadets']} cadets")
+    pend = pending_count()
+    print("  HQ:       " + (green("up to date") if pend == 0 and st else
+                           yellow(f"{pend} report(s) pending → ctf sync") if pend else yellow("not reachable right now")))
+    print("  Board:    " + cyan(hq_url()) + "\n")
+
+
+def cmd_board(_args):
+    print("\n  Leaderboard: " + cyan(hq_url()) + dim("   (Ctrl+click to open)\n"))
 
 
 def cmd_sync(_args):
-    push(quiet=False)
+    require_profile()
+    if pending_count() == 0:
+        print(green("✔ ") + "Nothing pending. HQ has everything.")
+        return
+    flush_outbox(quiet=False)
 
 
 COMMANDS = {
-    "help": cmd_help, "register": cmd_register, "list": cmd_list, "mission": cmd_mission,
-    "start": cmd_start, "connect": cmd_connect, "stop": cmd_stop, "reset": cmd_reset,
-    "hint": cmd_hint, "submit": cmd_submit, "check": cmd_check, "status": cmd_status,
-    "sync": cmd_sync,
+    "help": cmd_help, "register": cmd_register, "update": cmd_update, "list": cmd_list,
+    "mission": cmd_mission, "start": cmd_start, "connect": cmd_connect, "stop": cmd_stop,
+    "reset": cmd_reset, "hint": cmd_hint, "submit": cmd_submit, "check": cmd_check,
+    "status": cmd_status, "board": cmd_board, "sync": cmd_sync,
 }
 
 

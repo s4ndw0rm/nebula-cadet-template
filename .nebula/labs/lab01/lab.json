@@ -1,11 +1,11 @@
 {
   "id": "lab01",
   "day": 1,
-  "title": "Linux I - Welcome aboard Vega-7",
+  "title": "Linux I - Welcome aboard Aurora Station",
   "briefing": "missions/lab01-linux-1.md",
   "container": "nebula-lab01",
-  "image": "nebula/lab01:1",
-  "hostname": "vega7-ws042",
+  "image": "nebula/lab01:2",
+  "hostname": "aurora-ws042",
   "user": "cadet",
   "challenges": [
     {
@@ -68,15 +68,16 @@
     },
     {
       "id": "lab01-6",
-      "title": "Tidy Up the Deck",
+      "title": "Tidy Up Level 3",
       "points": 300,
       "type": "task",
-      "summary": "Follow the orders in ~/deck/README_FIRST.txt and pass the inspection with `inspect-deck`.",
+      "summary": "Follow the orders in ~/level3/README_FIRST.txt and pass the inspection with `inspect-level3`.",
       "hints": [
         "`mkdir -p a/b/c` creates nested folders in one go.",
         "Wildcards save time: `mv *.log logs/` moves every file ending in .log.",
         "`cp` copies (the original stays), `mv` moves (the original disappears), `rm` deletes."
       ]
     }
-  ]
+  ],
+  "network": "none"
 }

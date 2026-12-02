@@ -1,4 +1,4 @@
-# Lab 01 - Linux I: "Welcome aboard Vega-7"
+# Lab 01 - Linux I: "Welcome aboard Aurora Station"
 # A disposable cadet workstation. Built and started with:  ctf start lab01
 FROM ubuntu:24.04
 
@@ -13,7 +13,7 @@ RUN (userdel -r ubuntu 2>/dev/null || true) \
  && useradd -m -s /bin/bash -u 1000 cadet
 
 COPY rootfs/ /
-RUN chmod 755 /usr/local/bin/inspect-deck /etc/profile.d/99-nebula.sh \
+RUN chmod 755 /usr/local/bin/inspect-level3 /etc/profile.d/99-nebula.sh \
  && bash /opt/nebula/build-scenario.sh \
  && rm -rf /opt/nebula
 

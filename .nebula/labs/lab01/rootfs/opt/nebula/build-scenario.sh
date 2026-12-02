@@ -13,12 +13,12 @@ RC
 # ---------- /etc/nebula
 mkdir -p /etc/nebula
 cat > /etc/nebula/README <<'TXT'
-This folder holds configuration files for the VEGA-7 station systems.
+This folder holds configuration files for the Aurora Station systems.
 On Linux, configuration usually lives under /etc.
 TXT
 cat > /etc/nebula/comms.conf <<'TXT'
-relay_primary   = relay-03.vega7.nebula
-relay_backup    = relay-11.vega7.nebula
+gateway_primary = gw-03.aurora.nebula
+gateway_backup  = gw-11.aurora.nebula
 encryption      = enabled
 TXT
 
@@ -57,42 +57,42 @@ Packing list - Crate 08
 Nothing unusual here. Keep looking.
 TXT
 
-# ---------- ~/deck : the tidy-up task
-mkdir -p $H/deck
+# ---------- ~/level3 : the tidy-up task
+mkdir -p $H/level3
 for f in engine comms airlock reactor; do
-  gen_log $H/deck/$f.log 40 $RANDOM
+  gen_log $H/level3/$f.log 40 $RANDOM
 done
 for f in crew_photo nebula_view mission_patch; do
-  printf '\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00' > $H/deck/$f.jpg
-  head -c 512 /dev/urandom >> $H/deck/$f.jpg
+  printf '\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00' > $H/level3/$f.jpg
+  head -c 512 /dev/urandom >> $H/level3/$f.jpg
 done
-cat > $H/deck/crew_roster.txt <<'TXT'
-VEGA-7 :: Deck 3 crew roster (Q2 2387)
----------------------------------------
-Cmdr. A. Okafor      Security Operations Lead
-Lt.   S. Lindqvist   Network Engineering
-Ofc.  M. Ruiz        Onboarding
-Ofc.  K. Tanaka      Forensics
-Cadet (you)          Security Operations
+cat > $H/level3/crew_roster.txt <<'TXT'
+AURORA STATION :: Nebula SOC, Level 3 :: crew roster (Q2 2387)
+----------------------------------------------------------------
+Cmdr. Amara Okafor     SOC Lead
+Lt.   Sven Lindqvist   Network Engineering
+Ofc.  Marisol Ruiz     Onboarding
+Ofc.  Kenji Tanaka     Forensics
+Cadet (you)            SOC Analyst
 TXT
-echo "temporary buffer - safe to delete" > $H/deck/junk.tmp
-cat > $H/deck/README_FIRST.txt <<'TXT'
-ORDERS FOR THE NEW CADET  -  from Officer M. Ruiz
+echo "temporary buffer - safe to delete" > $H/level3/junk.tmp
+cat > $H/level3/README_FIRST.txt <<'TXT'
+ORDERS FOR THE NEW CADET  -  from Officer Marisol Ruiz
 ===============================================
 
-Deck 3 is a mess. Before inspection, please:
+Our area on Level 3 is a mess. Before inspection, please:
 
-  1. Create two folders inside deck/:  logs  and  photos
-  2. Move every .log file into deck/logs
-  3. Move every .jpg file into deck/photos
+  1. Create two folders inside level3/:  logs  and  photos
+  2. Move every .log file into level3/logs
+  3. Move every .jpg file into level3/photos
   4. Make a BACKUP COPY of crew_roster.txt in this exact folder:
-         deck/archive/2387/q2/
+         level3/archive/2387/q2/
      (the original must stay where it is)
   5. Delete the file junk.tmp
 
 When you are done, run this command to request the inspection:
 
-     inspect-deck
+     inspect-level3
 
 If something is missing, the inspection report will tell you what.
 TXT

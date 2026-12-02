@@ -1,7 +1,7 @@
 # 🚀 NEBULA — Cadet Program
 
-> **Station VEGA-7 · Security Operations Office**
-> Welcome aboard, cadet. This repository is your personal workstation for the
+> **Aurora Station · Nebula SOC · Level 3**
+> Welcome aboard, cadet. This is your workstation for the
 > *101 Introduction to Applied Cybersecurity* course.
 
 Everything runs in your browser. You don't install anything, and you don't need admin rights.
@@ -12,25 +12,23 @@ networks and evidence that exist only while you work and vanish when you are don
 
 ## 1 · Setup (once, ~5 minutes)
 
-1. **Create your own copy of this repository.**
-   Click **`Use this template` → `Create a new repository`**.
-   - Owner: your GitHub account
-   - Name: anything you like (e.g. `nebula-cadet`)
-   - Visibility: **Private** ✅ (your flags are personal)
-2. In **your new repository**, click **`Code` → `Codespaces` → `Create codespace on main`**.
-   Wait for the environment to load (the first time takes 1–2 minutes).
-3. In the terminal at the bottom, run:
+1. On this page, click **`Code` → `Codespaces` → `Create codespace on main`**.
+   Wait for the environment to load. The first time takes a few minutes; after that it opens in seconds.
+2. In the terminal at the bottom, run:
    ```bash
    ctf register
    ```
    Choose an **agent alias**. It is the name the leaderboard shows.
-4. Follow the last instruction on screen: invite the **Nebula HQ** account as a
-   collaborator of your repository (*Settings → Collaborators → Add people*).
-   That is how your points reach the leaderboard.
+
+That's it. Your progress is stored at **Nebula HQ**, not in the Codespace.
+
+> 💡 **Use always the same Codespace.** To come back, go to [github.com/codespaces](https://github.com/codespaces)
+> and open the one you already have, instead of creating a new one.
 
 ## 2 · Every lab
 
 ```bash
+ctf update               # download today's lab
 ctf list                 # missions and progress
 ctf mission lab01        # open the briefing
 ctf start lab01          # launch the lab and enter it
@@ -41,14 +39,14 @@ ctf hint lab01-2         # stuck? hints are free (HQ only keeps count)
 ctf stop lab01           # destroy the lab when you finish
 ```
 
-Every correct flag is **committed and pushed** to your repository automatically.
-That is your official record. The leaderboard refreshes about every 5 minutes.
+Every correct flag goes straight to Nebula HQ and appears on the leaderboard (`ctf board`).
 
 ## 3 · All commands
 
 | Command | What it does |
 |---|---|
-| `ctf register` | Create your cadet profile (once) |
+| `ctf register` | Join the crew (once) |
+| `ctf update` | Download the newest labs and missions |
 | `ctf list [lab]` | Labs, challenges and your progress |
 | `ctf mission <lab>` | Open a lab's mission briefing |
 | `ctf start <lab>` | Launch a lab environment and enter it |
@@ -56,10 +54,11 @@ That is your official record. The leaderboard refreshes about every 5 minutes.
 | `ctf reset <lab>` | Destroy the lab and start it again from scratch |
 | `ctf stop <lab\|all>` | Destroy lab environments |
 | `ctf hint <challenge>` | Next hint for a challenge |
-| `ctf submit <challenge> <flag>` | Submit a flag |
+| `ctf submit <challenge> <flag>` | Submit a flag to HQ |
 | `ctf check <challenge>` | Run the automatic check of a *task* challenge |
-| `ctf status` | Your points and sync status |
-| `ctf sync` | Push pending progress to GitHub |
+| `ctf status` | Your points and rank |
+| `ctf board` | Link to the leaderboard |
+| `ctf sync` | Deliver reports that could not reach HQ |
 
 ## 4 · Station rules
 
@@ -69,8 +68,8 @@ That is your official record. The leaderboard refreshes about every 5 minutes.
 - 🔑 **Flags are personal.** Each cadet gets different flags, so sharing them does not work.
   Share ideas, not answers.
 - 🧰 **Don't edit the `.nebula/` folder.** It is the station's machinery.
-- ⏱️ **Save your free hours.** When you finish, close the browser tab. The Codespace stops
-  automatically after 30 minutes of inactivity. You can also stop it yourself from
+- ⏱️ **Save your free hours.** Close the browser tab when you finish; the Codespace stops by
+  itself after 30 minutes of inactivity. When the course ends, delete it at
   [github.com/codespaces](https://github.com/codespaces).
 
 ## 5 · Troubleshooting
@@ -79,8 +78,9 @@ That is your official record. The leaderboard refreshes about every 5 minutes.
 |---|---|
 | `ctf: command not found` | Open a new terminal (`+` icon), or run `.nebula/bin/ctf` |
 | "Waiting for the Docker engine..." for a long time | `Ctrl+Shift+P` → **Codespaces: Rebuild Container** |
-| "Saved locally but could not push" | Run `ctf sync` |
-| I broke the lab | `ctf reset lab01`. It comes back brand new (your points stay) |
-| "You are working on the course TEMPLATE" | You opened the original template. Do step 1 of Setup |
+| "HQ is not reachable right now" | Your flag is saved; it is delivered automatically later, or run `ctf sync` |
+| "Unknown lab" | Run `ctf update` to download the newest labs |
+| I broke the lab | `ctf reset lab01`: it comes back brand new (your points stay) |
+| I deleted my Codespace | Create a new one and run `ctf register`; press Enter to keep your alias and points |
 
 *Clear skies, cadet.* ✨
