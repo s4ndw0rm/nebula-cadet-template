@@ -1,2 +1,8 @@
 __pycache__/
 *.pyc
+
+# Agent build files: they must NEVER be in this repo
+key.h
+key.hex
+templates.h
+/nebula-agent

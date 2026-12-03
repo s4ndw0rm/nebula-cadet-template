@@ -249,7 +249,7 @@ def cmd_help(_args):
     print(magenta("\n  NEBULA :: cadet console") + dim("   (Aurora Station · SOC · Level 3)\n"))
     rows = [
         ("ctf register", "Join the crew: create your cadet profile (once)"),
-        ("ctf update", "Download the newest labs and missions"),
+        ("ctf update", "Download the newest labs, missions and solutions"),
         ("ctf list [lab]", "Show labs, challenges and what you have solved"),
         ("ctf mission <lab>", "Open the mission briefing of a lab"),
         ("ctf start <lab>", "Launch the lab environment and enter it"),
@@ -332,23 +332,41 @@ def refresh_status(quiet=False):
     return st
 
 
+def published_docs():
+    """Mission and solution files currently in the repo (published day by day)."""
+    found = set()
+    for folder in ("missions", "solutions"):
+        d = os.path.join(ROOT, folder)
+        if os.path.isdir(d):
+            found |= {f"{folder}/{f}" for f in os.listdir(d)
+                      if f.endswith(".md") and f.lower() != "readme.md"}
+    return found
+
+
+def git_pull():
+    return subprocess.run(["git", "-C", ROOT, "pull", "--ff-only", "--autostash", "-q"],
+                          capture_output=True, text=True)
+
+
 def cmd_update(_args):
-    before = set(labs())
-    info("Downloading the newest labs from Nebula HQ...")
-    r = subprocess.run(["git", "-C", ROOT, "pull", "--ff-only", "--autostash", "-q"],
-                       capture_output=True, text=True)
+    before_labs, before_docs = set(labs()), published_docs()
+    info("Downloading the newest labs and missions from Nebula HQ...")
+    r = git_pull()
     if r.returncode != 0:
         print(red("✖ ") + "Could not update automatically.")
         print(dim("  " + (r.stderr.strip() or r.stdout.strip())))
         print("  If you edited files of the course, undo your changes with "
               + bold("git stash") + " and run " + bold("ctf update") + " again.")
         sys.exit(1)
-    new = sorted(set(labs()) - before)
-    if new:
-        for lab_id in new:
-            print(green("✔ ") + f"New mission available: {bold(lab_id)} - {labs()[lab_id]['title']}")
-    else:
-        print(green("✔ ") + "You already have the latest labs.")
+    new_labs = sorted(set(labs()) - before_labs)
+    new_docs = sorted(published_docs() - before_docs)
+    for lab_id in new_labs:
+        print(green("✔ ") + f"New lab available: {bold(lab_id)} - {labs()[lab_id]['title']}")
+    for doc in new_docs:
+        kind = "New mission" if doc.startswith("missions/") else "New solution"
+        print(green("✔ ") + f"{kind} published: {bold(doc)}")
+    if not new_labs and not new_docs:
+        print(green("✔ ") + "You already have the latest labs and missions.")
 
 
 def cmd_list(args):
@@ -383,7 +401,16 @@ def cmd_mission(args):
     lab = get_lab(args[0])
     path = os.path.join(ROOT, lab.get("briefing", ""))
     if not os.path.isfile(path):
-        die("Briefing not found.")
+        # Maybe it was published after this Codespace was created: try to fetch it.
+        git_pull()
+    if not os.path.isfile(path):
+        print()
+        print(yellow("⏳ ") + bold(f"The mission for {lab['id']} is not published yet."))
+        print("   Missions are released on the day of the session. Your instructor")
+        print("   will let you know when it is ready. Then run:")
+        print("      " + bold(f"ctf mission {lab['id']}"))
+        print()
+        return
     if shutil.which("code"):
         subprocess.run(["code", path])
         info(f"Opened {os.path.relpath(path, ROOT)} in the editor (use the preview: Ctrl+Shift+V).")

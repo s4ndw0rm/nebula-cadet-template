@@ -28,7 +28,7 @@ That's it. Your progress is stored at **Nebula HQ**, not in the Codespace.
 ## 2 · Every lab
 
 ```bash
-ctf update               # download today's lab
+ctf update               # download today's mission
 ctf list                 # missions and progress
 ctf mission lab01        # open the briefing
 ctf start lab01          # launch the lab and enter it
@@ -41,12 +41,15 @@ ctf stop lab01           # destroy the lab when you finish
 
 Every correct flag goes straight to Nebula HQ and appears on the leaderboard (`ctf board`).
 
+📄 **Missions and solutions.** Each mission is published in [`missions/`](missions/) on the day of the session,
+and its step-by-step solution in [`solutions/`](solutions/) after it. You can read them right here in the browser.
+
 ## 3 · All commands
 
 | Command | What it does |
 |---|---|
 | `ctf register` | Join the crew (once) |
-| `ctf update` | Download the newest labs and missions |
+| `ctf update` | Download the newest missions and solutions |
 | `ctf list [lab]` | Labs, challenges and your progress |
 | `ctf mission <lab>` | Open a lab's mission briefing |
 | `ctf start <lab>` | Launch a lab environment and enter it |
