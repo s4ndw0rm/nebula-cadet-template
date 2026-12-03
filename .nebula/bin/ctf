@@ -413,7 +413,7 @@ def cmd_start(args, reset=False):
             die("The build failed. Check your internet connection and try again.")
 
     info(f"Launching {bold(lab['title'])} ...")
-    cmd = ["docker", "run", "-d", "--name", name, "--hostname", lab.get("hostname", lab["id"]),
+    cmd = ["docker", "run", "-d", "--init", "--name", name, "--hostname", lab.get("hostname", lab["id"]),
            "-e", f"NEBULA_USER={prof['login']}",
            "-v", f"{AGENT}:/usr/local/lib/nebula-agent:ro",
            "--label", "nebula.lab=" + lab["id"]]

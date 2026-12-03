@@ -1,0 +1,4 @@
+# /etc/cron.d/svc-backup
+# Nightly sync job for the backup service account.
+# m  h  dom mon dow  user        command
+  0  2  *   *   *    svc_backup  /opt/svc/gw-sync.sh >/dev/null 2>&1

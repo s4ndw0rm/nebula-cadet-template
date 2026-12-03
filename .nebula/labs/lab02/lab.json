@@ -1,0 +1,85 @@
+{
+  "id": "lab02",
+  "day": 2,
+  "title": "Linux II - The Abandoned Server",
+  "briefing": "missions/lab02-linux-2.md",
+  "container": "nebula-lab02",
+  "image": "nebula/lab02:1",
+  "hostname": "aurora-srv-moreau",
+  "user": "cadet",
+  "network": "none",
+  "challenges": [
+    {
+      "id": "lab02-1",
+      "title": "Who Lived Here?",
+      "points": 100,
+      "type": "flag",
+      "summary": "Find out which accounts exist on this server. Moreau's account description hides a flag.",
+      "hints": [
+        "Linux stores the list of user accounts in a text file under /etc. Check 'Passwd File' in the CheatSheets.",
+        "Print only the line you care about: `grep moreau /etc/passwd`.",
+        "Each line has 7 fields separated by ':'. The 5th field is the account description."
+      ]
+    },
+    {
+      "id": "lab02-2",
+      "title": "Locked Drawer",
+      "points": 100,
+      "type": "flag",
+      "summary": "Moreau left you handover notes in ~/handover_from_moreau, but you can't read them.",
+      "hints": [
+        "Look at the permissions with `ls -l`. Ten characters like ---------- mean nobody can read the file.",
+        "You own the file, so you can change its permissions with `chmod`.",
+        "`chmod u+r notes.txt` gives read permission to the owner (you). Then `cat` it."
+      ]
+    },
+    {
+      "id": "lab02-3",
+      "title": "Needle in the Haystack",
+      "points": 150,
+      "type": "flag",
+      "summary": "Somewhere on this server there is a forgotten .bak file that belongs to moreau.",
+      "hints": [
+        "`find` searches folders and subfolders: `find / -name \"*.bak\"`.",
+        "Too many 'Permission denied' messages? Send errors to the void: add `2>/dev/null` at the end.",
+        "Only want files owned by moreau? Add `-user moreau` to the find command."
+      ]
+    },
+    {
+      "id": "lab02-4",
+      "title": "Loose Lips",
+      "points": 150,
+      "type": "flag",
+      "summary": "One of the 240 config files in /srv/moreau/configs has a real password written in plain text.",
+      "hints": [
+        "`grep -r` searches inside every file of a folder, and `-i` ignores uppercase/lowercase.",
+        "Too much noise? Chain filters with pipes: `... | grep -v \"#\"` removes comment lines.",
+        "Remove the repeated policy lines too: `... | grep -v \"#\" | grep -v min_length`."
+      ]
+    },
+    {
+      "id": "lab02-5",
+      "title": "Runaway Process",
+      "points": 200,
+      "type": "task",
+      "summary": "A program Moreau left is still running on this server. Find it and stop it.",
+      "hints": [
+        "`ps aux` lists every running process. Add `| grep moreau` to filter.",
+        "The second column of `ps aux` is the PID (process ID). Stop it with `kill <PID>`.",
+        "After a normal `kill`, look for a new file in your home folder. Used `kill -9`? Run `sync-status`."
+      ]
+    },
+    {
+      "id": "lab02-6",
+      "title": "Who Wakes the Gateway?",
+      "points": 300,
+      "type": "flag",
+      "summary": "Something on this server wakes the comms gateway gw-03 at 02:00 every night. Find what runs it.",
+      "hints": [
+        "Scheduled tasks (cron) on many servers live in /etc/cron.d. Check 'Scheduled Tasks' in the CheatSheets.",
+        "Search configuration for the gateway's name: `grep -r gw-03 /etc /opt 2>/dev/null`.",
+        "Read the script that the scheduled task runs, and then check when its account was created in /var/log/nebula."
+      ]
+    }
+  ]
+}

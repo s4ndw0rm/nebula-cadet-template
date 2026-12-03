@@ -1,0 +1,2 @@
+# Rotate station logs every Sunday at 04:30
+30 4 * * 0   root   /usr/sbin/logrotate /etc/logrotate.conf

@@ -1,0 +1,2 @@
+# Weekly SOC report, Mondays at 08:00 (station time)
+0 8 * * 1   moreau   /home/moreau/bin/weekly-report.sh

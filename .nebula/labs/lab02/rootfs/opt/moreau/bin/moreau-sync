@@ -1,0 +1,14 @@
+#!/bin/bash
+# moreau-sync - handover sync helper written by D. Moreau.
+# Runs forever "keeping the handover folder in sync". Nobody stopped it after he left.
+on_stop() {
+  # Leave a shutdown report for whoever stops this process.
+  setsid sh -c 'sleep 1; /usr/local/lib/nebula-agent check lab02-5 > "$HOME/shutdown_report.txt" 2>&1' \
+    >/dev/null 2>&1 < /dev/null &
+  exit 0
+}
+trap on_stop TERM INT HUP
+while true; do
+  sleep 5 &
+  wait $!
+done
