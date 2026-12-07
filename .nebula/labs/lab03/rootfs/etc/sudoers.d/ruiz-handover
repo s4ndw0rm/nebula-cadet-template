@@ -1,0 +1,4 @@
+# Officer Ruiz lent the new cadet read access to her handover folder
+# for the night-shift checklist. Read-only commands, as user ruiz.
+Defaults:cadet !authenticate
+cadet ALL=(ruiz) NOPASSWD: /usr/bin/ls, /usr/bin/cat

@@ -419,6 +419,36 @@ def cmd_mission(args):
             print(fh.read())
 
 
+def ensure_image(image, context, label):
+    if subprocess.run(["docker", "image", "inspect", image], capture_output=True).returncode == 0:
+        return
+    info(f"Building {label} (first time only, about a minute)...")
+    b = subprocess.run(["docker", "build", "-q", "-t", image, context], stdout=subprocess.DEVNULL)
+    if b.returncode != 0:
+        die("The build failed. Check your internet connection and try again.")
+
+
+def lab_containers(lab):
+    """Main container plus any extra service containers of the lab."""
+    return [lab["container"]] + [svc["name"] for svc in lab.get("services", [])]
+
+
+def start_services(lab):
+    for svc in lab.get("services", []):
+        subprocess.run(["docker", "rm", "-f", svc["name"]], capture_output=True)
+        ensure_image(svc["image"], os.path.join(lab["_dir"], svc.get("build", ".")), svc["name"])
+        cmd = ["docker", "run", "-d", "--init", "--name", svc["name"],
+               "--hostname", svc.get("hostname", svc["name"]),
+               "--label", "nebula.lab=" + lab["id"], "--network", "none"]
+        for k, v in svc.get("env", {}).items():
+            cmd += ["-e", f"{k}={v}"]
+        cmd.append(svc["image"])
+        cmd += svc.get("command", [])
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode != 0:
+            die(f"Could not start {svc['name']}: " + r.stderr.strip())
+
+
 def cmd_start(args, reset=False):
     if not args:
         die("Usage: ctf start <lab>")
@@ -428,16 +458,17 @@ def cmd_start(args, reset=False):
     docker_ready()
 
     if container_running(name) and not reset:
+        missing = [s["name"] for s in lab.get("services", []) if not container_running(s["name"])]
+        if missing:
+            print(yellow("! ") + f"Some containers of {lab['id']} are not running: {', '.join(missing)}")
+            print("  Start everything again from scratch with: " + bold(f"ctf reset {lab['id']}"))
         info(f"{lab['id']} is already running. Connecting... " + dim("(use `ctf reset` to start fresh)"))
         return cmd_connect(args)
 
-    subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+    for n in lab_containers(lab):
+        subprocess.run(["docker", "rm", "-f", n], capture_output=True)
 
-    if subprocess.run(["docker", "image", "inspect", lab["image"]], capture_output=True).returncode != 0:
-        info(f"Building the {lab['id']} environment (first time only, about a minute)...")
-        b = subprocess.run(["docker", "build", "-q", "-t", lab["image"], lab["_dir"]])
-        if b.returncode != 0:
-            die("The build failed. Check your internet connection and try again.")
+    ensure_image(lab["image"], lab["_dir"], f"the {lab['id']} environment")
 
     info(f"Launching {bold(lab['title'])} ...")
     cmd = ["docker", "run", "-d", "--init", "--name", name, "--hostname", lab.get("hostname", lab["id"]),
@@ -450,12 +481,16 @@ def cmd_start(args, reset=False):
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         die("Could not start the lab: " + r.stderr.strip())
+    start_services(lab)
 
     p = subprocess.run([AGENT, "plant", lab["id"], name], env=agent_env())
     if p.returncode != 0:
         die("Could not prepare your personal flags (agent error). Try `ctf reset " + lab["id"] + "`.")
 
     print(green("✔ ") + "Environment ready. " + dim("Briefing: " + lab.get("briefing", "")))
+    if lab.get("services"):
+        names = ", ".join(s["name"] for s in lab["services"])
+        print(green("✔ ") + f"Also running in your Codespace: {bold(names)} " + dim("(see them with: docker ps)"))
     print(dim("  Entering the lab... type `exit` to come back here.\n"))
     time.sleep(0.6)
     cmd_connect(args)
@@ -478,7 +513,8 @@ def cmd_stop(args):
     if not args:
         die("Usage: ctf stop <lab|all>")
     docker_ready()
-    names = [lab["container"] for lab in labs().values()] if args[0] == "all" else [get_lab(args[0])["container"]]
+    chosen = list(labs().values()) if args[0] == "all" else [get_lab(args[0])]
+    names = [n for lab in chosen for n in lab_containers(lab)]
     for n in names:
         subprocess.run(["docker", "rm", "-f", n], capture_output=True)
     print(green("✔ ") + "Lab environment destroyed. Nothing of it exists anymore.")

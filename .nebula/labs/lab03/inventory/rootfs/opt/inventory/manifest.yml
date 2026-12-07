@@ -1,0 +1,12 @@
+# Inventory app - approved deployment manifest
+# Owner: Logistics IT    Approved: 2386-12-02 (ticket CHG-1980)
+app: inventory
+version: 2.4
+services:
+  - name: inventory-web
+    image: nebula/inventory:2.4
+    role: web interface for the cargo inventory
+  - name: inventory-db
+    image: nebula/inventory:2.4
+    role: inventory database
+# Any other container is NOT part of this app.

@@ -1,0 +1,120 @@
+{
+  "id": "lab03",
+  "day": 3,
+  "title": "Linux III + Docker - The Silent Gateway",
+  "briefing": "missions/lab03-linux-3-docker.md",
+  "container": "nebula-lab03",
+  "image": "nebula/lab03:1",
+  "hostname": "aurora-netops01",
+  "user": "cadet",
+  "network": "none",
+  "services": [
+    {
+      "name": "inventory-db",
+      "image": "nebula/inventory:2.4",
+      "build": "inventory",
+      "hostname": "aurora-inv-db",
+      "env": {"DB_NAME": "inventory", "INVENTORY_DB_CONFIG": "/etc/inventory/db.conf"},
+      "command": ["/opt/inventory/db.sh"]
+    },
+    {
+      "name": "inventory-web",
+      "image": "nebula/inventory:2.4",
+      "build": "inventory",
+      "hostname": "aurora-inv-web",
+      "env": {"DB_HOST": "inventory-db", "PORT": "8080"}
+    },
+    {
+      "name": "gw-helper",
+      "image": "nebula/gw-helper:0.9",
+      "build": "gw-helper",
+      "hostname": "aurora-inv-helper"
+    }
+  ],
+  "challenges": [
+    {
+      "id": "lab03-1",
+      "title": "Last Words",
+      "points": 100,
+      "type": "flag",
+      "summary": "Part A. The gw-03 gateway log has thousands of lines. The flag is in the very last one.",
+      "hints": [
+        "The gateway logs are in /var/log/gw-03. `wc -l <file>` tells you how many lines a file has.",
+        "`tail <file>` prints the last 10 lines. `tail -n 3 <file>` prints only the last 3.",
+        "`head` is the opposite of `tail`: it prints the first lines of a file."
+      ]
+    },
+    {
+      "id": "lab03-2",
+      "title": "Top Offender",
+      "points": 150,
+      "type": "flag",
+      "summary": "Part A. Find the IP with the most FAILED logins in the gw-03 auth log, then its quarantine code in the device inventory.",
+      "hints": [
+        "Keep only the failed attempts: `grep FAILED /var/log/gw-03/auth.log`. The IP is the last word of each line.",
+        "`awk '{print $NF}'` prints the last word. Count repeated lines with: `sort | uniq -c | sort -rn | head`",
+        "Look up the winning IP in /srv/netops/devices.csv with grep. Careful: every row has a code, only that device's code is valid."
+      ]
+    },
+    {
+      "id": "lab03-3",
+      "title": "Borrowed Keys",
+      "points": 150,
+      "type": "flag",
+      "summary": "Part A. Officer Ruiz lent you access to her handover folder. Find out what you are allowed to do and read her notes.",
+      "hints": [
+        "`id` shows who you are. `sudo -l` lists what you are allowed to run as other users.",
+        "`sudo -u ruiz <command>` runs a command as ruiz. Try listing her folder: `sudo -u ruiz ls /home/ruiz/handover`",
+        "Then read the file with `sudo -u ruiz cat /home/ruiz/handover/<file>`."
+      ]
+    },
+    {
+      "id": "lab03-4",
+      "title": "Spot the Difference",
+      "points": 150,
+      "type": "flag",
+      "summary": "Part A. Someone changed the DNS resolver configuration. Compare it with its backup: the valid flag is on the changed setting.",
+      "hints": [
+        "The config and its backup are in /etc/nebula/dns. Every line has a code: grep alone will not tell you which one is valid.",
+        "`diff <old file> <new file>` shows only the lines that are different. Lines with < are from the first file, > from the second.",
+        "Look at the changed lines of the current file (>): the flag is on the setting that was switched off."
+      ]
+    },
+    {
+      "id": "lab03-5",
+      "title": "Inventory Check",
+      "points": 100,
+      "type": "flag",
+      "summary": "Part B (Codespace terminal). List the running containers and read the startup messages of inventory-web.",
+      "hints": [
+        "Leave the lab with `exit`: Part B happens in your Codespace terminal. `docker ps` lists the running containers.",
+        "Every container keeps what its program printed. Read it with `docker logs <container name>`.",
+        "`docker logs inventory-web` and look for the startup token."
+      ]
+    },
+    {
+      "id": "lab03-6",
+      "title": "Inside the Box",
+      "points": 150,
+      "type": "flag",
+      "summary": "Part B. Find out where inventory-db keeps its configuration, go inside the container and read it.",
+      "hints": [
+        "`docker inspect inventory-db` shows everything about a container. Look at the \"Env\" section (environment variables).",
+        "One variable points to the configuration file. `docker exec -it inventory-db bash` opens a shell inside the container.",
+        "Inside, `cat` that file. Or in one line from your Codespace: `docker exec inventory-db cat <file>`."
+      ]
+    },
+    {
+      "id": "lab03-7",
+      "title": "Uninvited Guest",
+      "points": 200,
+      "type": "flag",
+      "summary": "Part B. The inventory app's manifest lists its containers. One running container is not on that list. Investigate it.",
+      "hints": [
+        "Read the approved manifest: `docker exec inventory-web cat /opt/inventory/manifest.yml`. Compare it with `docker ps`.",
+        "`docker inspect gw-helper` shows its labels (who built it, where its config is) and the command it runs.",
+        "Read the config file named in its labels with `docker exec gw-helper cat <file>`. Also check `docker logs gw-helper`."
+      ]
+    }
+  ]
+}
