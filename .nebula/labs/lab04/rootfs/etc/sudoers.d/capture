@@ -1,0 +1,3 @@
+# Network Engineering: cadets may capture traffic on this workstation.
+Defaults:cadet !authenticate
+cadet ALL=(root) NOPASSWD: /usr/bin/tcpdump

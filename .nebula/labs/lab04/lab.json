@@ -1,0 +1,85 @@
+{
+  "id": "lab04",
+  "day": 4,
+  "title": "Protocols - Listening to the Gateway",
+  "briefing": "missions/lab04-protocols.md",
+  "container": "nebula-lab04",
+  "image": "nebula/lab04:1",
+  "hostname": "aurora-soc-cap01",
+  "user": "cadet",
+  "network": "none",
+  "challenges": [
+    {
+      "id": "lab04-1",
+      "title": "First Look",
+      "points": 100,
+      "type": "answer",
+      "summary": "How many DNS packets (port 53) are in ~/captures/gw03-0200.pcapng? Then: ctf answer lab04-1 <number>",
+      "hints": [
+        "`tcpdump -r <file> -n` reads a capture file and prints one line per packet. `-n` shows numbers instead of names.",
+        "Add a filter at the end, in quotes: `tcpdump -r gw03-0200.pcapng -n \"udp port 53\"`",
+        "Count the lines with `| wc -l`. tcpdump prints a message about the file format first: that line goes to the screen, not to wc."
+      ]
+    },
+    {
+      "id": "lab04-2",
+      "title": "Who Has?",
+      "points": 150,
+      "type": "answer",
+      "summary": "What is the MAC address of the DNS resolver 10.3.0.53? Then: ctf answer lab04-2 <mac>",
+      "hints": [
+        "Computers find each other's MAC address with ARP: \"Who has 10.3.0.53? Tell 10.3.4.21\".",
+        "Show only ARP packets: `tcpdump -r gw03-0200.pcapng -n arp`. Add `-e` to also see the MAC addresses.",
+        "Look for the Reply: `10.3.0.53 is-at xx:xx:xx:xx:xx:xx`. Copy the MAC exactly, with the colons."
+      ]
+    },
+    {
+      "id": "lab04-3",
+      "title": "Rejected",
+      "points": 150,
+      "type": "answer",
+      "summary": "One TCP connection in the capture was rejected. On which port? Then: ctf answer lab04-3 <port>",
+      "hints": [
+        "A normal TCP connection starts with [S] (SYN), [S.] (SYN-ACK) and [.] (ACK). A rejected one gets [R.] (RESET) as the answer.",
+        "Show only TCP: `tcpdump -r gw03-0200.pcapng -n tcp` and look for Flags [R.]. Or filter it: `\"tcp[tcpflags] & tcp-rst != 0\"`",
+        "In `10.3.0.80.8080 > 10.3.5.33.51000` the last number of each address is the port. The server's port is the one that was rejected."
+      ]
+    },
+    {
+      "id": "lab04-4",
+      "title": "Follow the Stream",
+      "points": 200,
+      "type": "answer",
+      "summary": "Someone logged in to the intranet over plain HTTP. Which password did they use? Then: ctf answer lab04-4 <password>",
+      "hints": [
+        "List the web requests: `tshark -r gw03-0200.pcapng -Y http.request`. One of them is a POST /login.",
+        "Every TCP conversation has a number (stream). `tshark -r gw03-0200.pcapng -Y http.request -T fields -e tcp.stream -e http.request.uri`",
+        "Rebuild the whole conversation: `tshark -r gw03-0200.pcapng -qz follow,tcp,ascii,<stream>`. The password arrived in two pieces: join them."
+      ]
+    },
+    {
+      "id": "lab04-5",
+      "title": "Live Capture",
+      "points": 200,
+      "type": "flag",
+      "summary": "A station program sends a message every second over UDP to port 9999 on this workstation. Capture it and submit its token.",
+      "hints": [
+        "`sudo -l` shows that you may run tcpdump as root. Capturing live traffic needs those privileges.",
+        "The traffic stays inside the workstation, on the loopback interface `lo`: `sudo tcpdump -i lo -n udp port 9999`",
+        "Add `-A` to print the content of each packet as text, and `-c 3` to stop after 3 packets."
+      ]
+    },
+    {
+      "id": "lab04-6",
+      "title": "Strange Questions",
+      "points": 200,
+      "type": "answer",
+      "summary": "At 02:00 the comms gateway gw-03 (10.3.0.3) asks the DNS resolver very strange questions. About which domain? Then: ctf answer lab04-6 <domain>",
+      "hints": [
+        "Look only at DNS questions sent by gw-03: `tcpdump -r gw03-0200.pcapng -n \"src host 10.3.0.3 and udp port 53\"`",
+        "Compare with the questions of the crew consoles: who asks the most, and what do the names look like?",
+        "The names are long and random on the left, but they all end the same way. The answer is that ending (two words separated by a dot)."
+      ]
+    }
+  ]
+}

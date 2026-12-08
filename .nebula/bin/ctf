@@ -673,7 +673,7 @@ def cmd_answer(args):
     r = subprocess.run([AGENT, "answer", cid, value], env=agent_env(), capture_output=True, text=True)
     m = re.search(r"NEBULA\{[a-z0-9_]+\}", r.stdout)
     if r.returncode != 0 or not m:
-        print(red("✖ ") + f"'{value}' is not the right answer. " + dim("Check your script, or try `ctf hint " + cid + "`."))
+        print(red("✖ ") + f"'{value}' is not the right answer. " + dim("Check your work, or try `ctf hint " + cid + "`."))
         sys.exit(1)
     print(green("✔ ") + "Correct answer! Your flag: " + yellow(m.group(0)))
     submit_flag(cid, m.group(0))
