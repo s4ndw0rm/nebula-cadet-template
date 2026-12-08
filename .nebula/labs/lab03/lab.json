@@ -4,7 +4,7 @@
   "title": "Linux III + Docker - The Silent Gateway",
   "briefing": "missions/lab03-linux-3-docker.md",
   "container": "nebula-lab03",
-  "image": "nebula/lab03:1",
+  "image": "nebula/lab03:2",
   "hostname": "aurora-netops01",
   "user": "cadet",
   "network": "none",

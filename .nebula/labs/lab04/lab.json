@@ -4,7 +4,7 @@
   "title": "Protocols - Listening to the Gateway",
   "briefing": "missions/lab04-protocols.md",
   "container": "nebula-lab04",
-  "image": "nebula/lab04:1",
+  "image": "nebula/lab04:2",
   "hostname": "aurora-soc-cap01",
   "user": "cadet",
   "network": "none",

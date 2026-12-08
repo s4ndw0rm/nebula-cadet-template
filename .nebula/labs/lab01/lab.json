@@ -4,7 +4,7 @@
   "title": "Linux I - Welcome aboard Aurora Station",
   "briefing": "missions/lab01-linux-1.md",
   "container": "nebula-lab01",
-  "image": "nebula/lab01:2",
+  "image": "nebula/lab01:3",
   "hostname": "aurora-ws042",
   "user": "cadet",
   "challenges": [

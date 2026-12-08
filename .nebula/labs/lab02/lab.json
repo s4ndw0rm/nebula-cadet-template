@@ -4,7 +4,7 @@
   "title": "Linux II - The Abandoned Server",
   "briefing": "missions/lab02-linux-2.md",
   "container": "nebula-lab02",
-  "image": "nebula/lab02:1",
+  "image": "nebula/lab02:2",
   "hostname": "aurora-srv-moreau",
   "user": "cadet",
   "network": "none",

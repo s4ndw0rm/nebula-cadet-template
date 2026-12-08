@@ -13,7 +13,9 @@ RUN (userdel -r ubuntu 2>/dev/null || true) \
  && useradd -m -s /bin/bash -u 1001 -c "Dante Moreau" moreau \
  && useradd -r -M -s /usr/sbin/nologin -u 1501 -c "Backup service" -d /nonexistent svc_backup
 
-COPY rootfs/ /
+# Copy without the build folder's permissions (Codespaces folders are world-writable)
+COPY rootfs/ /tmp/rootfs/
+RUN cp -r --no-preserve=mode,ownership /tmp/rootfs/. / && rm -rf /tmp/rootfs
 RUN chmod 755 /etc/profile.d/99-nebula.sh \
  && bash /opt/nebula/build-scenario.sh \
  && rm -rf /opt/nebula

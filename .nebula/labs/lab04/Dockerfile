@@ -12,7 +12,9 @@ RUN apt-get update \
 RUN (userdel -r ubuntu 2>/dev/null || true) \
  && useradd -m -s /bin/bash -u 1000 cadet
 
-COPY rootfs/ /
+# Copy without the build folder's permissions (Codespaces folders are world-writable)
+COPY rootfs/ /tmp/rootfs/
+RUN cp -r --no-preserve=mode,ownership /tmp/rootfs/. / && rm -rf /tmp/rootfs
 RUN chmod 755 /etc/profile.d/99-nebula.sh \
  && chmod 440 /etc/sudoers.d/capture \
  && bash /opt/nebula/build-scenario.sh \
