@@ -475,7 +475,7 @@ def show_workspace(lab):
         subprocess.run(["code", os.path.join(work, "README.md")])
     print(dim("  Edit the scripts in the editor (left panel: " + rel + ") and run them here:"))
     print("      " + bold(f"cd {work}"))
-    print("      " + bold("python3 first_contact.py") + "\n")
+    print("      " + bold("ls") + dim("   (the README.md there tells you what to do)") + "\n")
 
 
 def cmd_start(args, reset=False):

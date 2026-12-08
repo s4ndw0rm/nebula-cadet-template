@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Builds the decoy content of the Lab 01 workstation (no flags here:
-# flags are personal and planted at start time by nebula-agent).
+# Builds the Lab 01 workstation.
 set -euo pipefail
 H=/home/cadet
 
@@ -22,7 +21,7 @@ gateway_backup  = gw-11.aurora.nebula
 encryption      = enabled
 TXT
 
-# ---------- /var/log/nebula (long logs)
+# ---------- /var/log/nebula
 mkdir -p /var/log/nebula
 gen_log () {  # $1=file $2=lines $3=seed
   awk -v n="$2" -v seed="$3" 'BEGIN{
@@ -38,7 +37,7 @@ gen_log /var/log/nebula/captain.log 6200 7
 gen_log /var/log/nebula/reactor.log 1500 11
 gen_log /var/log/nebula/comms.log 1500 23
 
-# ---------- ~/cargo : files with lying extensions
+# ---------- ~/cargo
 mkdir -p $H/cargo
 printf '\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR\x00\x00\x00\x10\x00\x00\x00\x10\x08\x02\x00\x00\x00' > $H/cargo/crate_01.png
 head -c 2048 /dev/urandom >> $H/cargo/crate_01.png
@@ -57,7 +56,7 @@ Packing list - Crate 08
 Nothing unusual here. Keep looking.
 TXT
 
-# ---------- ~/level3 : the tidy-up task
+# ---------- ~/level3
 mkdir -p $H/level3
 for f in engine comms airlock reactor; do
   gen_log $H/level3/$f.log 40 $RANDOM

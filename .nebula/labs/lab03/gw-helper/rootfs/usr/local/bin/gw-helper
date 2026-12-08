@@ -1,5 +1,5 @@
 #!/bin/sh
-# gw-helper: prints its recent history and then sleeps until the next window.
+# gw-helper
 for d in 10 11 12 13 14 15 16 17; do
   echo "[2387-04-$d 02:00:00] window open, upstream gw-03.aurora.nebula"
   echo "[2387-04-$d 02:00:01] zone loaded from /etc/gw-helper/zone.enc"

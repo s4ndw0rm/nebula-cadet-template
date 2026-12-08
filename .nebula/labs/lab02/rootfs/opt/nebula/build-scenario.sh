@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Decoy content of Lab 02 (no flags here: flags are personal and planted at start time).
+# Builds the Lab 02 server.
 set -euo pipefail
 H=/home/cadet
 M=/home/moreau
@@ -11,7 +11,7 @@ PS1='\[\e[1;35m\]\u@\h\[\e[0m\]:\[\e[1;36m\]\w\[\e[0m\]\$ '
 alias ll='ls -la'
 RC
 
-# ---------- Moreau's home (some parts private on purpose)
+# ---------- /home/moreau
 chmod 755 $M
 cat > $M/resignation_letter.txt <<'TXT'
 To:      Cmdr. Amara Okafor, SOC Lead
@@ -40,7 +40,7 @@ chmod 644 $M/resignation_letter.txt
 chmod 700 $M/.ssh $M/private
 mkdir -p /var/lib/svc && echo "state=idle" > /var/lib/svc/state && chown -R svc_backup /var/lib/svc && chmod 700 /var/lib/svc
 
-# ---------- handover folder for the cadet (notes.txt is planted, locked)
+# ---------- handover folder
 mkdir -p $H/handover_from_moreau
 cat > $H/handover_from_moreau/README.txt <<'TXT'
 Handover from Dante Moreau to the new analyst.
@@ -50,12 +50,12 @@ Handover from Dante Moreau to the new analyst.
 If you can't open it, check its permissions with:  ls -l
 TXT
 
-# ---------- decoy backups (root-owned, harmless)
+# ---------- backups
 echo "# old hosts file - nothing to see here" > /etc/hosts.bak
 mkdir -p /var/backups && echo "dpkg status snapshot (empty)" > /var/backups/dpkg.status.bak
 echo "# previous logrotate config" > /etc/logrotate.conf.bak
 
-# ---------- lots of config files that mention "password"
+# ---------- /srv/moreau/configs
 mkdir -p /srv/moreau/configs
 svcs=(billing cargo comms crew docking dns gateway hangar inventory medbay nav reactor shields telemetry vpn)
 i=0
@@ -78,7 +78,7 @@ for s in "${svcs[@]}"; do
 done
 chmod -R a+rX /srv/moreau
 
-# ---------- account history log (the date that matters)
+# ---------- /var/log/nebula
 mkdir -p /var/log/nebula
 cat > /var/log/nebula/accounts.log <<'TXT'
 2386-11-02 09:14:07 useradd[1180]: new user: name=moreau, UID=1001, home=/home/moreau, shell=/bin/bash

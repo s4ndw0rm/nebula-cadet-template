@@ -1,4 +1,4 @@
-# Lab 03 Part B - the Logistics inventory app (two containers: web + db).
+# Logistics inventory app
 FROM ubuntu:24.04
 LABEL maintainer="logistics-it@aurora.nebula" \
       com.nebula.app="inventory" \

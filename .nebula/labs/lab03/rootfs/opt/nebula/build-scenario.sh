@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Decoy content of Lab 03 Part A (flags are personal and planted at start time).
+# Builds the Lab 03 workstation.
 set -euo pipefail
 H=/home/cadet
 
@@ -9,7 +9,7 @@ PS1='\[\e[1;35m\]\u@\h\[\e[0m\]:\[\e[1;36m\]\w\[\e[0m\]\$ '
 alias ll='ls -la'
 RC
 
-# ---------- a friendly note from Network Engineering
+# ---------- README_NETOPS.txt
 cat > $H/README_NETOPS.txt <<'TXT'
 Hi cadet, welcome to aurora-netops01!
 
@@ -26,7 +26,7 @@ Ping me if you get stuck. Happy hunting!
 - Sven (Network Engineering)
 TXT
 
-# ---------- gateway log: thousands of boring lines (the flag is appended at the end)
+# ---------- /var/log/gw-03/gateway.log
 mkdir -p /var/log/gw-03 /srv/netops /etc/nebula/dns /var/log/dns
 awk 'BEGIN{
   srand(303);
@@ -41,7 +41,7 @@ awk 'BEGIN{
   }
 }' > /var/log/gw-03/gateway.log
 
-# ---------- auth log: failed and accepted logins (10.3.12.77 fails the most, closely followed)
+# ---------- /var/log/gw-03/auth.log
 awk 'BEGIN{
   srand(77);
   n = 0;
@@ -67,7 +67,7 @@ awk 'BEGIN{
   }
 }' | sort > /var/log/gw-03/auth.log
 
-# ---------- device inventory: every row has a quarantine code; only the real one is planted later
+# ---------- /srv/netops/devices.csv
 awk 'BEGIN{
   srand(9);
   print "ip,hostname,team,status,quarantine_code";
@@ -98,7 +98,7 @@ quarantine_code: code to give the SOC when a device must be isolated.
 Only the code of the device that is really causing trouble is valid.
 TXT
 
-# ---------- DNS resolver config: current version and backup (the change is in the diff)
+# ---------- /etc/nebula/dns
 gen_conf() {  # $1 = header line, $2 = query_log line, $3 = log_file line
   awk -v hdr="$1" -v ql="$2" -v lf="$3" 'BEGIN{
     srand(53);
@@ -120,14 +120,13 @@ gen_conf "# last_modified: 2386-11-30 10:02 by dns-admin@aurora.nebula (ticket C
          "query_log          = on                     # change-ref NEBULA{dns_log_disabled_5e1c0a9b7d24}" \
          "log_file           = /var/log/dns/query.log # change-ref NEBULA{dns_log_disabled_0f3b8e2a61c9}" \
          > /etc/nebula/dns/resolver.conf.bak
-# The current file is the backup with three lines changed (same change-refs everywhere else).
 sed -e 's|^# last_modified: .*|# last_modified: 2387-02-09 01:47 by netops@aurora.nebula (ticket: none)|' \
     -e 's|^query_log .*|query_log          = off                    # change-ref NEBULA{dns_log_disabled_PLANTED_AT_START}|' \
     -e 's|^log_file .*|# log_file         = /var/log/dns/query.log # disabled|' \
     /etc/nebula/dns/resolver.conf.bak > /etc/nebula/dns/resolver.conf
 chmod 644 /etc/nebula/dns/resolver.conf /etc/nebula/dns/resolver.conf.bak
 
-# the query log stops abruptly on the day of the change
+# ---------- /var/log/dns/query.log
 awk 'BEGIN{
   srand(11);
   split("intranet.aurora.nebula cargo.aurora.nebula crew.aurora.nebula mail.aurora.nebula time.aurora.nebula", dn, " ");
@@ -141,7 +140,7 @@ awk 'BEGIN{
 }' > /var/log/dns/query.log
 chmod 644 /var/log/dns/query.log
 
-# ---------- Ruiz's handover folder (private: only readable as ruiz)
+# ---------- /home/ruiz
 mkdir -p /home/ruiz/handover
 cat > /home/ruiz/handover/checklist.txt <<'TXT'
 NIGHT SHIFT CHECKLIST - Level 3

@@ -1,4 +1,4 @@
-# gw-helper - "gateway sync helper". Not part of the inventory manifest.
+# gw-helper
 FROM ubuntu:24.04
 LABEL maintainer="netops@aurora.nebula" \
       com.nebula.description="gateway sync helper" \

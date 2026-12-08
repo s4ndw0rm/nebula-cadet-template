@@ -1,6 +1,5 @@
 # Lab 03 - Linux III + Docker: "The Silent Gateway"
-# Network Engineering workstation (Part A). Built and started with:  ctf start lab03
-# Part B (the inventory app) runs as separate containers: see inventory/ and gw-helper/.
+# Started with:  ctf start lab03
 FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive

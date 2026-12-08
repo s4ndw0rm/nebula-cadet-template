@@ -1,5 +1,5 @@
 #!/bin/sh
-# inventory-web: waits until the station hands it its startup token, then serves.
+# inventory-web service
 while [ ! -s /run/inventory/token ]; do sleep 1; done
 echo "[2387-04-17 06:00:01] inventory-web 2.4 starting"
 echo "[2387-04-17 06:00:01] manifest: /opt/inventory/manifest.yml"

@@ -12,7 +12,7 @@
 #     23 9012345
 # (the hour with 2 digits, a space, and the total DNS bytes of that hour across ALL days)
 #
-# Then run:  ctf check lab04-6
+# Then run:  ctf check lab06-6
 
 totals = {}
 for h in range(24):
@@ -33,4 +33,4 @@ with open("report.txt", "w") as out:
         # TODO 3: write one line per hour: the hour, a space, the total, and "\n"
         pass
 
-print("report.txt written. Now run: ctf check lab04-6")
+print("report.txt written. Now run: ctf check lab06-6")
