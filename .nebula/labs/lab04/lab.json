@@ -1,0 +1,82 @@
+{
+  "id": "lab04",
+  "day": 4,
+  "title": "Python I - Night Shift Automation",
+  "briefing": "missions/lab04-python-1.md",
+  "type": "workspace",
+  "workdir": "work/lab04",
+  "challenges": [
+    {
+      "id": "lab04-1",
+      "title": "First Contact",
+      "points": 100,
+      "type": "flag",
+      "summary": "first_contact.py has one small mistake. Read the error, fix it and run the script.",
+      "hints": [
+        "Run it with `python3 first_contact.py` from work/lab04. Read the LAST line of the error first.",
+        "A NameError means Python does not know that name. Python even suggests what you meant (\"Did you mean...?\").",
+        "Compare the variable names on the last two lines: one letter is missing."
+      ]
+    },
+    {
+      "id": "lab04-2",
+      "title": "String Surgery",
+      "points": 100,
+      "type": "flag",
+      "summary": "Officer Ruiz's message arrived backwards and scrambled. Complete the 3 TODOs of string_surgery.py.",
+      "hints": [
+        "Change only the lines marked TODO. Each step uses the result of the previous one (step1, then step2...).",
+        "TODO 1: `step1 = garbled[::-1]`. Run the script after each change to see the effect.",
+        "TODO 2: `step2 = step1.replace(\"~\", \"\")`. TODO 3 works the same way with \"nebula\" and \"NEBULA\"."
+      ]
+    },
+    {
+      "id": "lab04-3",
+      "title": "Crew Count",
+      "points": 150,
+      "type": "answer",
+      "summary": "How many crew members work on Level 3? Complete crew_count.py, then: ctf answer lab04-3 <number>",
+      "hints": [
+        "Inside the for loop, `level` already holds the level of each person as text: \"1\", \"2\", \"3\"...",
+        "Use an if: `if level == \"3\":` and, indented below it, `count = count + 1` (or `count += 1`).",
+        "Indentation matters in Python: the if goes inside the for (4 spaces), and the count line inside the if (8 spaces)."
+      ]
+    },
+    {
+      "id": "lab04-4",
+      "title": "Tally Up",
+      "points": 150,
+      "type": "answer",
+      "summary": "Which event type appears most often in events.log? Complete tally_up.py, then: ctf answer lab04-4 <event type>",
+      "hints": [
+        "A dictionary maps a key to a value: counts[\"heartbeat\"] = 5. A key must exist before you add to it.",
+        "TODO 1: `if event not in counts:` and below it `counts[event] = 0`. TODO 2: `counts[event] += 1`.",
+        "The script prints the biggest first. The top two are close: trust the numbers, not your eyes."
+      ]
+    },
+    {
+      "id": "lab04-5",
+      "title": "Forged Badge",
+      "points": 200,
+      "type": "answer",
+      "summary": "One badge used on the gw-03 room door breaks the badge rules. Complete is_valid_badge() in forged_badge.py, then: ctf answer lab04-5 <badge>",
+      "hints": [
+        "A function receives a value (code) and gives back an answer with return. Each rule returns False as soon as it fails.",
+        "TODO 2: `if parts[1] not in [\"1\", \"2\", \"3\", \"4\", \"5\"]:` and below it `return False`.",
+        "TODO 3: `if len(parts[2]) != 4 or not parts[2].isdigit():` and below it `return False`. Copy the badge exactly as printed."
+      ]
+    },
+    {
+      "id": "lab04-6",
+      "title": "Night Report",
+      "points": 300,
+      "type": "task",
+      "summary": "Complete night_report.py so it writes report.txt with the DNS bytes of gw-03 per hour. Then: ctf check lab04-6",
+      "hints": [
+        "TODO 1: `if \"port=53 \" not in line:` and below it `continue` (it jumps to the next line).",
+        "TODO 2: `totals[hour] += size`. TODO 3: `out.write(f\"{hour} {totals[hour]}\\n\")` (inside the for, 8 spaces).",
+        "Open report.txt in the editor after running the script: 24 lines, like `00 9249209`. Then `ctf check lab04-6`."
+      ]
+    }
+  ]
+}

@@ -258,6 +258,7 @@ def cmd_help(_args):
         ("ctf stop <lab|all>", "Destroy a lab environment"),
         ("ctf hint <challenge>", "Get the next hint for a challenge"),
         ("ctf submit <challenge> <flag>", "Submit a NEBULA{...} flag to HQ"),
+        ("ctf answer <challenge> <answer>", "Exchange a correct answer for its flag"),
         ("ctf check <challenge>", "Run the automatic check of a task challenge"),
         ("ctf status", "Your points and rank"),
         ("ctf board", "Show the link to the leaderboard"),
@@ -388,7 +389,7 @@ def cmd_list(args):
             mark = green("✔") if ch["id"] in done else dim("·")
             h = used.get(ch["id"], 0)
             htxt = dim(f"  [{h} hint{'s' if h != 1 else ''}]") if h else ""
-            kind = dim(" (task)") if ch.get("type") == "task" else ""
+            kind = dim(f" ({ch['type']})") if ch.get("type") in ("task", "answer") else ""
             print(f"   {mark} {ch['id']:<9} {ch['title']:<24} {ch['points']:>4} pts{kind}{htxt}")
             if ch["id"] not in done:
                 print(dim(f"               {ch['summary']}"))
@@ -449,11 +450,41 @@ def start_services(lab):
             die(f"Could not start {svc['name']}: " + r.stderr.strip())
 
 
+def start_workspace(lab, reset):
+    work = workspace_dir(lab)
+    rel = os.path.relpath(work, ROOT)
+    if os.path.isdir(work) and not reset:
+        info(f"{lab['id']} is already set up in {bold(rel)} " + dim("(use `ctf reset` to start fresh)"))
+        return show_workspace(lab)
+    if os.path.isdir(work):
+        backup = work + "-backup-" + _dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+        os.rename(work, backup)
+        info(f"Your previous files were kept in {bold(os.path.relpath(backup, ROOT))}")
+    shutil.copytree(os.path.join(lab["_dir"], "files"), work)
+    p = subprocess.run([AGENT, "plant", lab["id"], "-"], env=workspace_env(lab))
+    if p.returncode != 0:
+        die("Could not prepare your personal files (agent error). Try `ctf reset " + lab["id"] + "`.")
+    print(green("✔ ") + f"Your workspace is ready: {bold(rel)}")
+    show_workspace(lab)
+
+
+def show_workspace(lab):
+    work = workspace_dir(lab)
+    rel = os.path.relpath(work, ROOT)
+    if shutil.which("code"):
+        subprocess.run(["code", os.path.join(work, "README.md")])
+    print(dim("  Edit the scripts in the editor (left panel: " + rel + ") and run them here:"))
+    print("      " + bold(f"cd {work}"))
+    print("      " + bold("python3 first_contact.py") + "\n")
+
+
 def cmd_start(args, reset=False):
     if not args:
         die("Usage: ctf start <lab>")
     prof = require_profile()
     lab = get_lab(args[0])
+    if lab.get("type") == "workspace":
+        return start_workspace(lab, reset)
     name = lab["container"]
     docker_ready()
 
@@ -500,6 +531,10 @@ def cmd_connect(args):
     if not args:
         die("Usage: ctf connect <lab>")
     lab = get_lab(args[0])
+    if lab.get("type") == "workspace":
+        if not os.path.isdir(workspace_dir(lab)):
+            die(f"{lab['id']} is not started. Run: ctf start {lab['id']}")
+        return show_workspace(lab)
     docker_ready()
     if not container_running(lab["container"]):
         die(f"{lab['id']} is not running. Start it with: ctf start {lab['id']}")
@@ -512,8 +547,13 @@ def cmd_connect(args):
 def cmd_stop(args):
     if not args:
         die("Usage: ctf stop <lab|all>")
-    docker_ready()
     chosen = list(labs().values()) if args[0] == "all" else [get_lab(args[0])]
+    if args[0] != "all" and chosen[0].get("type") == "workspace":
+        print(green("✔ ") + f"{chosen[0]['id']} runs in your Codespace: there is nothing to stop.")
+        print(dim(f"  Your files stay in {chosen[0]['workdir']}. `ctf reset {chosen[0]['id']}` gives you a fresh copy."))
+        return
+    docker_ready()
+    chosen = [lab for lab in chosen if lab.get("type") != "workspace"]
     names = [n for lab in chosen for n in lab_containers(lab)]
     for n in names:
         subprocess.run(["docker", "rm", "-f", n], capture_output=True)
@@ -562,8 +602,12 @@ def cmd_hint(args):
 def cmd_submit(args):
     if len(args) < 2:
         die("Usage: ctf submit <challenge> NEBULA{...}")
-    prof = require_profile()
     cid, flag = args[0], " ".join(args[1:]).strip().strip("'\"")
+    submit_flag(cid, flag)
+
+
+def submit_flag(cid, flag):
+    prof = require_profile()
     chs = challenges()
     if cid not in chs:
         die(f"Unknown challenge '{cid}'. See `ctf list` (or run `ctf update`).")
@@ -609,6 +653,32 @@ def cmd_submit(args):
         print(red("✖ ") + "HQ rejected this flag. If you think it is correct, tell your instructor.")
 
 
+def workspace_dir(lab):
+    return os.path.join(ROOT, lab["workdir"])
+
+
+def workspace_env(lab):
+    return dict(agent_env(), NEBULA_WORK=workspace_dir(lab))
+
+
+def cmd_answer(args):
+    if len(args) < 2:
+        die("Usage: ctf answer <challenge> <your answer>")
+    cid, value = args[0], " ".join(args[1:]).strip()
+    chs = challenges()
+    if cid not in chs:
+        die(f"Unknown challenge '{cid}'. See `ctf list`.")
+    if chs[cid].get("type") != "answer":
+        die(f"{cid} is not an answer challenge: find its flag and use `ctf submit`.")
+    r = subprocess.run([AGENT, "answer", cid, value], env=agent_env(), capture_output=True, text=True)
+    m = re.search(r"NEBULA\{[a-z0-9_]+\}", r.stdout)
+    if r.returncode != 0 or not m:
+        print(red("✖ ") + f"'{value}' is not the right answer. " + dim("Check your script, or try `ctf hint " + cid + "`."))
+        sys.exit(1)
+    print(green("✔ ") + "Correct answer! Your flag: " + yellow(m.group(0)))
+    submit_flag(cid, m.group(0))
+
+
 def cmd_check(args):
     if not args:
         die("Usage: ctf check <challenge>")
@@ -620,11 +690,21 @@ def cmd_check(args):
     if ch.get("type") != "task":
         die(f"{cid} has no automatic check: find its flag and submit it.")
     lab = get_lab(ch["lab"])
-    docker_ready()
-    if not container_running(lab["container"]):
-        die(f"{lab['id']} is not running. Start it with: ctf start {lab['id']}")
-    subprocess.run(["docker", "exec", "-u", lab.get("user", "root"), lab["container"],
-                    "/usr/local/lib/nebula-agent", "check", cid])
+    if lab.get("type") == "workspace":
+        if not os.path.isdir(workspace_dir(lab)):
+            die(f"{lab['id']} is not started. Run: ctf start {lab['id']}")
+        r = subprocess.run([AGENT, "check", cid], env=workspace_env(lab), capture_output=True, text=True)
+    else:
+        docker_ready()
+        if not container_running(lab["container"]):
+            die(f"{lab['id']} is not running. Start it with: ctf start {lab['id']}")
+        r = subprocess.run(["docker", "exec", "-u", lab.get("user", "root"), lab["container"],
+                            "/usr/local/lib/nebula-agent", "check", cid], capture_output=True, text=True)
+    sys.stdout.write(r.stdout)
+    m = re.search(r"NEBULA\{[a-z0-9_]+\}", r.stdout)
+    if r.returncode == 0 and m:
+        info("Sending your token to Nebula HQ...")
+        submit_flag(cid, m.group(0))
 
 
 def cmd_status(_args):
@@ -664,7 +744,7 @@ def cmd_sync(_args):
 COMMANDS = {
     "help": cmd_help, "register": cmd_register, "update": cmd_update, "list": cmd_list,
     "mission": cmd_mission, "start": cmd_start, "connect": cmd_connect, "stop": cmd_stop,
-    "reset": cmd_reset, "hint": cmd_hint, "submit": cmd_submit, "check": cmd_check,
+    "reset": cmd_reset, "hint": cmd_hint, "submit": cmd_submit, "check": cmd_check, "answer": cmd_answer,
     "status": cmd_status, "board": cmd_board, "sync": cmd_sync,
 }
 

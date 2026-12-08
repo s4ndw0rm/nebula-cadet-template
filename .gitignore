@@ -6,3 +6,6 @@ key.h
 key.hex
 templates.h
 /nebula-agent
+
+# Lab workspaces (your Python scripts): personal, never pushed
+/work/

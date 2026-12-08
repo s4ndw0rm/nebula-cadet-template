@@ -58,6 +58,7 @@ and its step-by-step solution in [`solutions/`](solutions/) after it. You can re
 | `ctf stop <lab\|all>` | Destroy lab environments |
 | `ctf hint <challenge>` | Next hint for a challenge |
 | `ctf submit <challenge> <flag>` | Submit a flag to HQ |
+| `ctf answer <challenge> <answer>` | Exchange a correct answer for its flag (*answer* challenges) |
 | `ctf check <challenge>` | Run the automatic check of a *task* challenge |
 | `ctf status` | Your points and rank |
 | `ctf board` | Link to the leaderboard |
