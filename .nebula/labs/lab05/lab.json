@@ -1,0 +1,85 @@
+{
+  "id": "lab05",
+  "day": 5,
+  "title": "Databases - The Customer Vault",
+  "briefing": "missions/lab05-databases.md",
+  "container": "nebula-lab05",
+  "image": "nebula/lab05:1",
+  "hostname": "aurora-db01",
+  "user": "cadet",
+  "network": "none",
+  "challenges": [
+    {
+      "id": "lab05-1",
+      "title": "Who's Listening?",
+      "points": 100,
+      "type": "answer",
+      "summary": "On which TCP port does the customer database listen? (It is not the default one.) Then: ctf answer lab05-1 <port>",
+      "hints": [
+        "A service waits for connections on a port. `ss -tln` lists every port where something is listening (t = TCP, l = listening, n = numbers).",
+        "Only one service runs on this server. The address looks like 127.0.0.1:PORT.",
+        "You can confirm it in the configuration: `grep -r port /etc/mysql/mariadb.conf.d/`"
+      ]
+    },
+    {
+      "id": "lab05-2",
+      "title": "First Query",
+      "points": 100,
+      "type": "answer",
+      "summary": "How many clients does Nebula have? Then: ctf answer lab05-2 <number>",
+      "hints": [
+        "Type `mariadb` to enter the database. `SHOW DATABASES;` and then `USE customers;` and `SHOW TABLES;`",
+        "Every SQL command ends with a semicolon ;  If you forget it, MariaDB waits with `->`: just type ; and Enter.",
+        "`SELECT COUNT(*) FROM clients;` counts the rows of a table."
+      ]
+    },
+    {
+      "id": "lab05-3",
+      "title": "Filter",
+      "points": 150,
+      "type": "answer",
+      "summary": "How many clients live in the Mars Colony? Then: ctf answer lab05-3 <number>",
+      "hints": [
+        "Look at a few rows first to see the columns: `SELECT * FROM clients LIMIT 5;`",
+        "WHERE keeps only the rows that match: `... WHERE colony = 'Mars Colony';` Text goes in single quotes.",
+        "`SELECT COUNT(*) FROM clients WHERE colony = 'Mars Colony';`"
+      ]
+    },
+    {
+      "id": "lab05-4",
+      "title": "Join",
+      "points": 150,
+      "type": "answer",
+      "summary": "Which client placed the most expensive order? Then: ctf answer lab05-4 \"<full name>\"",
+      "hints": [
+        "The orders table has the amount but only the client's id (client_id). The name is in clients. You need both: JOIN.",
+        "`SELECT clients.name, orders.amount FROM orders JOIN clients ON clients.id = orders.client_id`",
+        "Add `ORDER BY orders.amount DESC LIMIT 1;` to keep only the biggest one. Write the name in quotes: ctf answer lab05-4 \"First Last\""
+      ]
+    },
+    {
+      "id": "lab05-5",
+      "title": "Who Can Read What?",
+      "points": 200,
+      "type": "answer",
+      "summary": "Compare /srv/db/ACCESS_POLICY.txt with the real database accounts. Which account can read customer data without being approved? Then: ctf answer lab05-5 <account>",
+      "hints": [
+        "The accounts live in a table of the mysql database: `SELECT User, Host FROM mysql.user;`",
+        "Compare that list with the approved accounts in /srv/db/ACCESS_POLICY.txt (read it from Linux, outside MariaDB).",
+        "Confirm what the extra account can do: `SHOW GRANTS FOR 'user'@'host';` with its exact user and host."
+      ]
+    },
+    {
+      "id": "lab05-6",
+      "title": "Night Shift Queries",
+      "points": 300,
+      "type": "answer",
+      "summary": "The table audit_log records every query. How many client records were read in the 02:00 hour (from 02:00 to 02:59), adding up all nights? Then: ctf answer lab05-6 <number>",
+      "hints": [
+        "Look at the table first: `SELECT * FROM audit_log LIMIT 5;` The column rows_returned says how many records each query read.",
+        "HOUR(ts) gives the hour of a date and time: `... WHERE HOUR(ts) = 2;`  SUM(column) adds up a column.",
+        "`SELECT SUM(rows_returned) FROM audit_log WHERE HOUR(ts) = 2;`  Then look at those queries: who ran them, and what did they read?"
+      ]
+    }
+  ]
+}

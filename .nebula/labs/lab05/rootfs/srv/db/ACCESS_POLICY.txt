@@ -1,0 +1,15 @@
+AURORA-DB01 :: CUSTOMER DATABASE :: APPROVED ACCESS
+Owner: Customer Relations (CRM)          Last review: 2387-01-15
+
+Only these database accounts may read customer data:
+
+  account      team                 why
+  -----------  -------------------  --------------------------------------
+  crm_app      Customer Relations   the intranet customer application
+  crm_team     Customer Relations   analysts of the CRM team
+  billing      Finance              orders only (invoices)
+  backup_svc   IT Operations        nightly backup at 04:00
+  dbadmin      IT Operations        administration (emergencies only)
+
+Any other account with access to the customers database must be reported
+to the SOC immediately.
