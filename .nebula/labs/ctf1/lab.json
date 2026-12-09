@@ -1,0 +1,124 @@
+{
+  "id": "ctf1",
+  "day": 8,
+  "title": "CTF 1 - Operation Daybreak",
+  "briefing": "missions/ctf1-operation-daybreak.md",
+  "container": "nebula-ctf1",
+  "image": "nebula/ctf1:1",
+  "hostname": "aurora-srv-moreau",
+  "user": "cadet",
+  "network": "none",
+  "services": [
+    {
+      "name": "export-tool",
+      "image": "nebula/export-tool:0.3",
+      "build": "export-tool",
+      "build_only": true
+    },
+    {
+      "name": "gw03-relay",
+      "image": "nebula/ctf1-relay:1",
+      "build": "relay",
+      "network": "host",
+      "agent": true
+    }
+  ],
+  "challenges": [
+    {
+      "id": "ctf1-1",
+      "title": "Back Online",
+      "points": 100,
+      "type": "answer",
+      "summary": "Someone switched Moreau's server back on tonight and logged in as moreau. From which IP address?",
+      "hints": [
+        "Logins are recorded in /var/log/auth.log.",
+        "Careful: the server is called aurora-srv-moreau, so `grep moreau` matches every line. Search for \"Accepted\" instead.",
+        "The IP comes after the word \"from\"."
+      ]
+    },
+    {
+      "id": "ctf1-2",
+      "title": "Staging Area",
+      "points": 150,
+      "type": "answer",
+      "summary": "Files waiting to leave the station are gathered somewhere on this server, owned by moreau. Give the full path of that folder.",
+      "hints": [
+        "`find / -user moreau 2>/dev/null` lists everything owned by moreau.",
+        "Ignore /home/moreau (private) and /srv/moreau/old-reports (old weekly reports). The folder you want is hidden and holds data files and a manifest.",
+        "Hidden folders start with a dot. Answer with the full path, for example /some/where/.folder"
+      ]
+    },
+    {
+      "id": "ctf1-3",
+      "title": "The Export Tool",
+      "points": 150,
+      "type": "answer",
+      "summary": "From your Codespace terminal: there is a Docker image nobody remembers building. Who signed it (its maintainer)?",
+      "hints": [
+        "Run `docker images` in your Codespace (not inside the lab). One of them is not a lab image.",
+        "`docker inspect <image>` shows its labels. Look for \"maintainer\".",
+        "Answer with the email address exactly as it appears in the label."
+      ]
+    },
+    {
+      "id": "ctf1-4",
+      "title": "Tonight's Traffic",
+      "points": 200,
+      "type": "answer",
+      "summary": "In ~/evidence/gw03-tonight.pcapng, how many DNS questions (queries, not answers) were sent to cdn-sync.mars?",
+      "hints": [
+        "Read it with `tcpdump -r ~/evidence/gw03-tonight.pcapng -n` and a filter, like in Lab 04.",
+        "Only gw-03 (10.3.0.3) asks about that domain. Filter its questions: `\"src host 10.3.0.3 and udp dst port 53\"`.",
+        "Then `| grep -c cdn-sync.mars`."
+      ]
+    },
+    {
+      "id": "ctf1-5",
+      "title": "Whose Data?",
+      "points": 200,
+      "type": "answer",
+      "summary": "This server hides a copy of customer data (database customers_replica). How many records are still pending in its export queue?",
+      "hints": [
+        "Type `mariadb`, then `SHOW DATABASES;` `USE customers_replica;` `SHOW TABLES;`",
+        "Look at export_queue: `SELECT * FROM export_queue LIMIT 5;` and the values of its status column.",
+        "`SELECT status, COUNT(*) FROM export_queue GROUP BY status;`"
+      ]
+    },
+    {
+      "id": "ctf1-6",
+      "title": "Count the Loot",
+      "points": 250,
+      "type": "answer",
+      "summary": "The staging folder has a manifest.json with every batch already sent. Write a Python script that adds up the records of all batches.",
+      "hints": [
+        "Look at the file first: `head -20 manifest.json`. It has a list called \"batches\", each with \"records\".",
+        "In Python: `import json` and `data = json.load(open(\"manifest.json\"))`. data[\"batches\"] is a list of dictionaries.",
+        "Add them in a loop: `total += batch[\"records\"]`. You can write the script in your home folder with nano and run it with python3."
+      ]
+    },
+    {
+      "id": "ctf1-7",
+      "title": "Relay Log",
+      "points": 300,
+      "type": "flag",
+      "summary": "From your Codespace: the gw-03 relay (127.0.0.1, port 7177) only shows its log to machines. Prove you are one and read the log.",
+      "hints": [
+        "Connect with Python like in Lab 07 and send HELP. The service tells you the commands.",
+        "PROVE gives you numbers to add in 2 seconds: read the line, split it, sum the numbers, send the result with \\n.",
+        "Every answer ends with a line END. After PROOF OK, send LOG and read until END."
+      ]
+    },
+    {
+      "id": "ctf1-8",
+      "title": "Case File",
+      "points": 400,
+      "type": "answer",
+      "summary": "Close the night: which account ran the export, which colony's customers are leaving, and through which gateway? Answer as account/colony/gateway (for example: crm_team/luna/gw-01).",
+      "hints": [
+        "The account: who logged in tonight (challenge 1) and who signs the relay log (challenge 7)?",
+        "The colony: look at the clients in the staging chunks or in customers_replica.",
+        "The gateway: the one in the export tool's command and in the relay log. Write all three in lowercase, separated by /"
+      ]
+    }
+  ]
+}

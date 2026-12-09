@@ -78,14 +78,15 @@ def config():
 
 
 def labs():
-    out = {}
+    found = []
     if os.path.isdir(LABS_DIR):
-        for name in sorted(os.listdir(LABS_DIR)):
+        for name in os.listdir(LABS_DIR):
             lab = load_json(os.path.join(LABS_DIR, name, "lab.json"))
             if lab:
                 lab["_dir"] = os.path.join(LABS_DIR, name)
-                out[lab["id"]] = lab
-    return out
+                found.append(lab)
+    found.sort(key=lambda lab: (lab.get("day", 99), lab["id"]))   # course order: labs and CTFs by day
+    return {lab["id"]: lab for lab in found}
 
 
 def challenges():
@@ -431,11 +432,14 @@ def ensure_image(image, context, label):
 
 def lab_containers(lab):
     """Main container plus any extra service containers of the lab."""
-    return [lab["container"]] + [svc["name"] for svc in lab.get("services", [])]
+    return [lab["container"]] + [svc["name"] for svc in lab.get("services", []) if not svc.get("build_only")]
 
 
 def start_services(lab):
     for svc in lab.get("services", []):
+        if svc.get("build_only"):            # an image that only has to exist (nothing runs)
+            ensure_image(svc["image"], os.path.join(lab["_dir"], svc.get("build", ".")), "the rest of the scenario")
+            continue
         subprocess.run(["docker", "rm", "-f", svc["name"]], capture_output=True)
         ensure_image(svc["image"], os.path.join(lab["_dir"], svc.get("build", ".")), svc["name"])
         cmd = ["docker", "run", "-d", "--init", "--name", svc["name"],
@@ -463,7 +467,7 @@ def start_workspace(lab, reset):
         docker_ready()
     if os.path.isdir(work) and not reset:
         info(f"{lab['id']} is already set up in {bold(rel)} " + dim("(use `ctf reset` to start fresh)"))
-        if any(not container_running(svc["name"]) for svc in lab.get("services", [])):
+        if any(not svc.get("build_only") and not container_running(svc["name"]) for svc in lab.get("services", [])):
             info("Starting the lab services again...")
             start_services(lab)
         return show_workspace(lab)
@@ -504,7 +508,8 @@ def cmd_start(args, reset=False):
     docker_ready()
 
     if container_running(name) and not reset:
-        missing = [s["name"] for s in lab.get("services", []) if not container_running(s["name"])]
+        missing = [s["name"] for s in lab.get("services", [])
+                   if not s.get("build_only") and not container_running(s["name"])]
         if missing:
             print(yellow("! ") + f"Some containers of {lab['id']} are not running: {', '.join(missing)}")
             print("  Start everything again from scratch with: " + bold(f"ctf reset {lab['id']}"))
@@ -534,8 +539,8 @@ def cmd_start(args, reset=False):
         die("Could not prepare your personal flags (agent error). Try `ctf reset " + lab["id"] + "`.")
 
     print(green("✔ ") + "Environment ready. " + dim("Briefing: " + lab.get("briefing", "")))
-    if lab.get("services"):
-        names = ", ".join(s["name"] for s in lab["services"])
+    if any(not s.get("build_only") for s in lab.get("services", [])):
+        names = ", ".join(s["name"] for s in lab["services"] if not s.get("build_only"))
         print(green("✔ ") + f"Also running in your Codespace: {bold(names)} " + dim("(see them with: docker ps)"))
     print(dim("  Entering the lab... type `exit` to come back here.\n"))
     time.sleep(0.6)

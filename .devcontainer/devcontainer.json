@@ -29,8 +29,8 @@
     }
   },
   "portsAttributes": {
-    "7000-7100": {
-      "label": "gw-03 maintenance (lab07)",
+    "7000-7199": {
+      "label": "Nebula lab services",
       "onAutoForward": "ignore"
     }
   }

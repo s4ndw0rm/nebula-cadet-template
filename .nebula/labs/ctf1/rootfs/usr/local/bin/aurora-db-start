@@ -1,0 +1,4 @@
+#!/bin/sh
+# Starts the customer database service.
+mkdir -p /run/mysqld && chown mysql:mysql /run/mysqld
+exec /usr/sbin/mariadbd --user=mysql

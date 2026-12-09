@@ -1,0 +1,414 @@
+{
+  "tool": "export-tool 0.3",
+  "destination": "zone file /etc/gw-helper/zone.enc",
+  "batches": [
+    {
+      "batch": 1,
+      "night": "2387-02-10",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 2,
+      "night": "2387-02-11",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 3,
+      "night": "2387-02-12",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 4,
+      "night": "2387-02-13",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 5,
+      "night": "2387-02-14",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 6,
+      "night": "2387-02-15",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 7,
+      "night": "2387-02-16",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 8,
+      "night": "2387-02-17",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 9,
+      "night": "2387-02-18",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 10,
+      "night": "2387-02-19",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 11,
+      "night": "2387-02-20",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 12,
+      "night": "2387-02-21",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 13,
+      "night": "2387-02-22",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 14,
+      "night": "2387-02-23",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 15,
+      "night": "2387-02-24",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 16,
+      "night": "2387-02-25",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 17,
+      "night": "2387-02-26",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 18,
+      "night": "2387-02-27",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 19,
+      "night": "2387-02-28",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 20,
+      "night": "2387-03-01",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 21,
+      "night": "2387-03-02",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 22,
+      "night": "2387-03-03",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 23,
+      "night": "2387-03-04",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 24,
+      "night": "2387-03-05",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 25,
+      "night": "2387-03-06",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 26,
+      "night": "2387-03-07",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 27,
+      "night": "2387-03-08",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 28,
+      "night": "2387-03-09",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 29,
+      "night": "2387-03-10",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 30,
+      "night": "2387-03-11",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 31,
+      "night": "2387-03-12",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 32,
+      "night": "2387-03-13",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 33,
+      "night": "2387-03-14",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 34,
+      "night": "2387-03-15",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 35,
+      "night": "2387-03-16",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 36,
+      "night": "2387-03-17",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 37,
+      "night": "2387-03-18",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 38,
+      "night": "2387-03-19",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 39,
+      "night": "2387-03-20",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 40,
+      "night": "2387-03-21",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 41,
+      "night": "2387-03-22",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 42,
+      "night": "2387-03-23",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 43,
+      "night": "2387-03-24",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 44,
+      "night": "2387-03-25",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 45,
+      "night": "2387-03-26",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 46,
+      "night": "2387-03-27",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 47,
+      "night": "2387-03-28",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 48,
+      "night": "2387-03-29",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 49,
+      "night": "2387-03-30",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 50,
+      "night": "2387-03-31",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 51,
+      "night": "2387-04-01",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 52,
+      "night": "2387-04-02",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 53,
+      "night": "2387-04-03",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 54,
+      "night": "2387-04-04",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 55,
+      "night": "2387-04-05",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 56,
+      "night": "2387-04-06",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 57,
+      "night": "2387-04-07",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 58,
+      "night": "2387-04-08",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 59,
+      "night": "2387-04-09",
+      "records": 24,
+      "status": "sent"
+    },
+    {
+      "batch": 60,
+      "night": "2387-04-10",
+      "records": 23,
+      "status": "sent"
+    },
+    {
+      "batch": 61,
+      "night": "2387-04-11",
+      "records": 23,
+      "status": "sent"
+    },
+    {
+      "batch": 62,
+      "night": "2387-04-12",
+      "records": 23,
+      "status": "sent"
+    },
+    {
+      "batch": 63,
+      "night": "2387-04-13",
+      "records": 23,
+      "status": "sent"
+    },
+    {
+      "batch": 64,
+      "night": "2387-04-14",
+      "records": 23,
+      "status": "sent"
+    },
+    {
+      "batch": 65,
+      "night": "2387-04-15",
+      "records": 23,
+      "status": "sent"
+    },
+    {
+      "batch": 66,
+      "night": "2387-04-16",
+      "records": 23,
+      "status": "sent"
+    },
+    {
+      "batch": 67,
+      "night": "2387-04-17",
+      "records": 23,
+      "status": "sent"
+    },
+    {
+      "batch": 68,
+      "night": "2387-04-18",
+      "records": 24,
+      "status": "sent"
+    }
+  ]
+}
