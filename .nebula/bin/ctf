@@ -461,6 +461,9 @@ def start_services(lab):
 
 
 def start_workspace(lab, reset):
+    missing = [tool for tool in lab.get("requires", []) if not shutil.which(tool)]
+    if missing:
+        die(f"This lab needs {', '.join(missing)}, and it is not installed in this Codespace. Tell your instructor.")
     work = workspace_dir(lab)
     rel = os.path.relpath(work, ROOT)
     if lab.get("services"):

@@ -1,0 +1,83 @@
+{
+  "id": "lab08",
+  "day": 9,
+  "title": "C - Old Code, Old Secrets",
+  "briefing": "missions/lab08-c.md",
+  "type": "workspace",
+  "workdir": "work/lab08",
+  "requires": ["gcc", "strings", "file"],
+  "challenges": [
+    {
+      "id": "lab08-1",
+      "title": "First Compile",
+      "points": 100,
+      "type": "flag",
+      "summary": "hello.c does not compile because of one small mistake. Read the compiler's message, fix it, compile and run.",
+      "hints": [
+        "Compile with `gcc hello.c -o hello`. The message starts with hello.c:LINE:COLUMN: error: ...",
+        "\"expected ';'\" means a line is missing its semicolon. In C almost every line ends with ;",
+        "The compiler points at the line AFTER the one that is missing the ;  Look at the printf just above."
+      ]
+    },
+    {
+      "id": "lab08-2",
+      "title": "Types Matter",
+      "points": 100,
+      "type": "answer",
+      "summary": "fuel.c says the average is 47 liters, but 4735 / 100 is not 47. Fix the types and the printf. Then: ctf answer lab08-2 <number>",
+      "hints": [
+        "int / int throws away the decimals. If one of them is a double, the result keeps them.",
+        "TODO 1: `double average = (double) total_liters / crates;`",
+        "TODO 2: print it with `%.2f` instead of `%d`. Answer with the number exactly as printed."
+      ]
+    },
+    {
+      "id": "lab08-3",
+      "title": "Loop the Sensors",
+      "points": 150,
+      "type": "answer",
+      "summary": "sensors.c has 24 hourly readings of gw-03. Complete the loop to find the hour with the biggest reading. Then: ctf answer lab08-3 <hour>",
+      "hints": [
+        "Inside the for, compare the reading of this hour with the best one so far.",
+        "`if (readings[hour] > readings[max_hour]) { max_hour = hour; }`",
+        "Arrays start at 0: readings[0] is 00:00. Answer with the hour number the program prints."
+      ]
+    },
+    {
+      "id": "lab08-4",
+      "title": "Backwards Code",
+      "points": 150,
+      "type": "answer",
+      "summary": "backwards.c has the access code stored backwards. Complete the loop that reverses it. Then: ctf answer lab08-4 <code>",
+      "hints": [
+        "n is the number of letters. The last letter is at position n - 1 (positions start at 0).",
+        "`code[i] = stored[n - 1 - i];`",
+        "The program prints the code. Copy it exactly, dashes included."
+      ]
+    },
+    {
+      "id": "lab08-5",
+      "title": "Buffer Overflow",
+      "points": 200,
+      "type": "flag",
+      "summary": "badge.c keeps the name (16 characters) right next to the 'authorized' number. Compile it as shown in the file and get in without being authorized.",
+      "hints": [
+        "Compile exactly as the comment says: `gcc -fno-stack-protector -O0 badge.c -o badge`",
+        "fgets accepts up to 64 characters, but name only has room for 16. What happens to the bytes after the 16th?",
+        "Type a name longer than 16 characters, like AAAAAAAAAAAAAAAAAAAA (20 A's). Watch the value of authorized."
+      ]
+    },
+    {
+      "id": "lab08-6",
+      "title": "The Old Binary",
+      "points": 300,
+      "type": "answer",
+      "summary": "legacy/gw03-sync is an old compiled program without source code. It connects to gw-03. Find the password it hides. Then: ctf answer lab08-6 <password>",
+      "hints": [
+        "`file legacy/gw03-sync` tells you what it is. Run it too: `./legacy/gw03-sync`",
+        "Compiled programs keep their text inside. `strings legacy/gw03-sync` shows every readable piece (Labs 01-02).",
+        "Look near the host name and the user: a password written in the code (hardcoded) sits right there."
+      ]
+    }
+  ]
+}
