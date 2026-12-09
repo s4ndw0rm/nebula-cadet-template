@@ -1,0 +1,85 @@
+{
+  "id": "lab09",
+  "day": 10,
+  "title": "Cybersecurity Fundamentals - The Locked Handover",
+  "briefing": "missions/lab09-crypto.md",
+  "container": "nebula-lab09",
+  "image": "nebula/lab09:1",
+  "hostname": "aurora-soc-crypto",
+  "user": "cadet",
+  "network": "none",
+  "challenges": [
+    {
+      "id": "lab09-1",
+      "title": "Encoding Is Not Encryption",
+      "points": 100,
+      "type": "answer",
+      "summary": "notes/secret_note.txt claims to be encrypted. Decode it (twice) and find the supply code. Then: ctf answer lab09-1 <code>",
+      "hints": [
+        "Text made of letters, numbers, + and / that often ends with = is usually base64: `base64 -d` decodes it.",
+        "Copy only the encoded line: `tail -1 notes/secret_note.txt | base64 -d`",
+        "Inside there is a hexadecimal string (0-9 and a-f). `echo <hex> | xxd -r -p` turns it back into text."
+      ]
+    },
+    {
+      "id": "lab09-2",
+      "title": "Caesar's Note",
+      "points": 100,
+      "type": "answer",
+      "summary": "notes/caesar_note.txt was encrypted by shifting every letter. Break it and find the archive passphrase. Then: ctf answer lab09-2 <passphrase>",
+      "hints": [
+        "The note tells you the shift: days in a week = 7. Every letter was moved 7 places forward (A became H).",
+        "The first line is plain text. To go back 7 places, `tr` swaps letters: `tail -n +3 notes/caesar_note.txt | tr 'H-ZA-Gh-za-g' 'A-Za-z'`",
+        "Digits and symbols were not shifted. The passphrase looks like WORD-WORD-NUMBER."
+      ]
+    },
+    {
+      "id": "lab09-3",
+      "title": "Integrity Check",
+      "points": 150,
+      "type": "answer",
+      "summary": "configs/ has 20 files and SHA256SUMS, the list of their fingerprints. One file was changed after the list was made. Which one? Then: ctf answer lab09-3 <file name>",
+      "hints": [
+        "A hash is a fingerprint: change one letter and it is completely different. `sha256sum <file>` calculates it.",
+        "sha256sum can compare every file with the list for you: `cd configs` then `sha256sum -c SHA256SUMS`",
+        "Look for the line that does not say OK. Then open that file: what was added?"
+      ]
+    },
+    {
+      "id": "lab09-4",
+      "title": "Weak Password",
+      "points": 150,
+      "type": "answer",
+      "summary": "hashes/crew_hash.txt has the SHA-256 of a crew password. Hashes cannot be reversed, but they can be guessed. Find the password in hashes/wordlist.txt. Then: ctf answer lab09-4 <password>",
+      "hints": [
+        "Hash every word of the list and compare it with the recovered hash. The same word always gives the same hash.",
+        "`echo -n marscoffee | sha256sum` hashes one word (-n: no newline, or the hash changes).",
+        "A loop does it for all 500: `for w in $(cat hashes/wordlist.txt); do echo \"$w $(echo -n $w | sha256sum)\"; done | grep <first 10 characters of the hash>`"
+      ]
+    },
+    {
+      "id": "lab09-5",
+      "title": "The Archive",
+      "points": 200,
+      "type": "flag",
+      "summary": "archive/supply_archive.enc is encrypted with AES-256. Its passphrase was in one of the notes. Decrypt it and submit the archive seal.",
+      "hints": [
+        "This is symmetric encryption: the same passphrase locks and unlocks. You found it in challenge 2.",
+        "`openssl enc -d -aes-256-cbc -pbkdf2 -in archive/supply_archive.enc` (-d = decrypt). It asks for the passphrase.",
+        "Type the passphrase exactly, in capitals: ORBIT-CARGO-77. \"bad decrypt\" means a wrong passphrase."
+      ]
+    },
+    {
+      "id": "lab09-6",
+      "title": "The Locked Handover",
+      "points": 300,
+      "type": "flag",
+      "summary": "evidence/moreau_handover.gpg was encrypted for someone's public key. Find out whose, find the matching private key in /srv/backups, decrypt it and submit its recovery code.",
+      "hints": [
+        "`gpg --list-packets evidence/moreau_handover.gpg` shows the key ID the file was encrypted for (keyid ...).",
+        "Look at every key in the backups without importing them: `find /srv/backups -name '*.asc'` and `gpg --show-keys --keyid-format long <file>`. The ID after the slash on the [E] line must match.",
+        "Import the private key that matches: `gpg --import <file>`. Then `gpg -d evidence/moreau_handover.gpg`."
+      ]
+    }
+  ]
+}
