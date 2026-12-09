@@ -439,8 +439,14 @@ def start_services(lab):
         subprocess.run(["docker", "rm", "-f", svc["name"]], capture_output=True)
         ensure_image(svc["image"], os.path.join(lab["_dir"], svc.get("build", ".")), svc["name"])
         cmd = ["docker", "run", "-d", "--init", "--name", svc["name"],
-               "--hostname", svc.get("hostname", svc["name"]),
-               "--label", "nebula.lab=" + lab["id"], "--network", "none"]
+               "--label", "nebula.lab=" + lab["id"]]
+        if svc.get("network") == "host":
+            cmd += ["--network", "host"]       # services listen on 127.0.0.1 of this Codespace only
+        else:
+            cmd += ["--network", "none", "--hostname", svc.get("hostname", svc["name"])]
+        if svc.get("agent"):
+            cmd += ["-e", f"NEBULA_USER={require_profile()['login']}",
+                    "-v", f"{AGENT}:/usr/local/lib/nebula-agent:ro"]
         for k, v in svc.get("env", {}).items():
             cmd += ["-e", f"{k}={v}"]
         cmd.append(svc["image"])
@@ -453,8 +459,13 @@ def start_services(lab):
 def start_workspace(lab, reset):
     work = workspace_dir(lab)
     rel = os.path.relpath(work, ROOT)
+    if lab.get("services"):
+        docker_ready()
     if os.path.isdir(work) and not reset:
         info(f"{lab['id']} is already set up in {bold(rel)} " + dim("(use `ctf reset` to start fresh)"))
+        if any(not container_running(svc["name"]) for svc in lab.get("services", [])):
+            info("Starting the lab services again...")
+            start_services(lab)
         return show_workspace(lab)
     if os.path.isdir(work):
         backup = work + "-backup-" + _dt.datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -464,6 +475,10 @@ def start_workspace(lab, reset):
     p = subprocess.run([AGENT, "plant", lab["id"], "-"], env=workspace_env(lab))
     if p.returncode != 0:
         die("Could not prepare your personal files (agent error). Try `ctf reset " + lab["id"] + "`.")
+    if lab.get("services"):
+        start_services(lab)
+        names = ", ".join(svc["name"] for svc in lab["services"])
+        print(green("✔ ") + f"Lab services running: {bold(names)} " + dim("(only on 127.0.0.1)"))
     print(green("✔ ") + f"Your workspace is ready: {bold(rel)}")
     show_workspace(lab)
 
@@ -548,16 +563,23 @@ def cmd_stop(args):
     if not args:
         die("Usage: ctf stop <lab|all>")
     chosen = list(labs().values()) if args[0] == "all" else [get_lab(args[0])]
-    if args[0] != "all" and chosen[0].get("type") == "workspace":
+    if args[0] != "all" and chosen[0].get("type") == "workspace" and not chosen[0].get("services"):
         print(green("✔ ") + f"{chosen[0]['id']} runs in your Codespace: there is nothing to stop.")
         print(dim(f"  Your files stay in {chosen[0]['workdir']}. `ctf reset {chosen[0]['id']}` gives you a fresh copy."))
         return
     docker_ready()
-    chosen = [lab for lab in chosen if lab.get("type") != "workspace"]
-    names = [n for lab in chosen for n in lab_containers(lab)]
+    names = []
+    for lab in chosen:
+        if lab.get("type") == "workspace":
+            names += [svc["name"] for svc in lab.get("services", [])]
+        else:
+            names += lab_containers(lab)
     for n in names:
         subprocess.run(["docker", "rm", "-f", n], capture_output=True)
     print(green("✔ ") + "Lab environment destroyed. Nothing of it exists anymore.")
+    for lab in chosen:
+        if lab.get("type") == "workspace" and lab.get("services") and os.path.isdir(workspace_dir(lab)):
+            print(dim(f"  Your scripts stay in {lab['workdir']}. `ctf start {lab['id']}` brings the services back."))
 
 
 def cmd_reset(args):

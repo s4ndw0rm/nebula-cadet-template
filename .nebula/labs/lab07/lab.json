@@ -1,0 +1,91 @@
+{
+  "id": "lab07",
+  "day": 7,
+  "title": "Python II - Who Is Listening?",
+  "briefing": "missions/lab07-python-2.md",
+  "type": "workspace",
+  "workdir": "work/lab07",
+  "services": [
+    {
+      "name": "gw03-maintenance",
+      "image": "nebula/lab07-services:1",
+      "build": "relay",
+      "network": "host",
+      "agent": true
+    }
+  ],
+  "challenges": [
+    {
+      "id": "lab07-1",
+      "title": "Knock Knock",
+      "points": 100,
+      "type": "flag",
+      "summary": "Connect to port 7001 and read its greeting. Complete knock_knock.py.",
+      "hints": [
+        "A socket is like a phone: create it, connect it to (HOST, PORT), then listen with recv().",
+        "TODO 1: `data = s.recv(1024)` receives up to 1024 bytes.",
+        "TODO 2: what arrives are bytes (b'...'). `data.decode()` turns them into text you can print."
+      ]
+    },
+    {
+      "id": "lab07-2",
+      "title": "Say Hello",
+      "points": 100,
+      "type": "flag",
+      "summary": "Port 7002 only talks to you after you identify yourself. Complete say_hello.py.",
+      "hints": [
+        "First read what the service asks for: it tells you exactly what to send.",
+        "send() needs bytes: `s.sendall(\"HELLO Ana\\n\".encode())`. The \\n at the end means \"I finished my line\".",
+        "After sending, read the answer with another recv() and print it."
+      ]
+    },
+    {
+      "id": "lab07-3",
+      "title": "Port Sweep",
+      "points": 150,
+      "type": "flag",
+      "summary": "Scan ports 7000 to 7100. One open port is not in the list of documented ports. Find it and read what it says.",
+      "hints": [
+        "`connect_ex` returns 0 when the port answers. Complete the if in port_sweep.py so it prints the open ports.",
+        "Compare the open ports with the documented ones in README.md (7001, 7002, 7004, 7005).",
+        "Read the greeting of the extra port: change PORT in knock_knock.py and run it again."
+      ]
+    },
+    {
+      "id": "lab07-4",
+      "title": "Speak JSON",
+      "points": 150,
+      "type": "flag",
+      "summary": "The inventory API on port 7004 only understands JSON. List the crates, then open the sealed one. Complete speak_json.py.",
+      "hints": [
+        "A Python dictionary becomes JSON text with `json.dumps(...)`: {\"action\": \"list\"}",
+        "TODO 1: `ask({\"action\": \"list\"})`. Look for the crate whose status is not ok.",
+        "TODO 2: `ask({\"action\": \"crate\", \"id\": 7731})`. The answer is a dictionary: print answer[\"seal\"]."
+      ]
+    },
+    {
+      "id": "lab07-5",
+      "title": "Quick Maths",
+      "points": 200,
+      "type": "flag",
+      "summary": "Port 7005 asks 20 math questions with 2 seconds each. Only a program is fast enough. Complete quick_maths.py.",
+      "hints": [
+        "A question looks like `Q7: 382 + 911 = ?`. `line.split()` gives ['Q7:', '382', '+', '911', '=', '?'].",
+        "Turn the numbers into int, and use if/elif on the operator: \"+\", \"-\" or \"*\".",
+        "Send the result as text with a newline: `f.write(str(result) + \"\\n\")` and then `f.flush()`."
+      ]
+    },
+    {
+      "id": "lab07-6",
+      "title": "The Voice on the Hidden Port",
+      "points": 300,
+      "type": "flag",
+      "summary": "The hidden port from challenge 3 has its own commands. Discover them with HELP and ask for the sync report of the gateway you know from Lab 01. Complete hidden_voice.py.",
+      "hints": [
+        "Every answer of this service has several lines and ends with a line that says END. Complete read_until_end() so it keeps reading until then.",
+        "Send HELP first and read the list of commands. One of them needs the name of a gateway.",
+        "The comms gateway of Aurora Station is gw-03 (Lab 01, station.conf). Send: SYNC gw-03"
+      ]
+    }
+  ]
+}

@@ -27,5 +27,11 @@
         "markdown.preview.breaks": true
       }
     }
+  },
+  "portsAttributes": {
+    "7000-7100": {
+      "label": "gw-03 maintenance (lab07)",
+      "onAutoForward": "ignore"
+    }
   }
 }
