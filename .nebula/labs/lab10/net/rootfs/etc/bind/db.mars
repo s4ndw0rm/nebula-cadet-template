@@ -1,0 +1,6 @@
+$TTL 3600
+@   IN SOA ns1.aurora.nebula. hostmaster.aurora.nebula. ( 2387020801 3600 600 86400 3600 )
+    IN NS  ns1.aurora.nebula.
+whois          IN A  10.77.0.43
+cdn-sync       IN A  10.77.0.66
+ns1.cdn-sync   IN A  10.77.0.66

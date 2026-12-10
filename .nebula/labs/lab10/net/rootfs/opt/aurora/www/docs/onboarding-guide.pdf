@@ -1,0 +1,36 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 257 >>
+stream
+BT /F1 14 Tf 60 780 Td (Welcome to Nebula, cadet!) Tj 0 -24 Td (1. Pick up your badge at the SOC.) Tj 0 -24 Td (2. Your workstation is WS-042.) Tj 0 -24 Td (3. Never share your password.) Tj 0 -24 Td (4. Coffee on Level 3 is for the Captain.) Tj 0 -24 Td ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Title (Onboarding guide - Level 3) /Author (Marisol Ruiz <m.ruiz@aurora.nebula>) /Creator (StarOffice Writer 41) /Producer (Aurora PDF 3.2) /CreationDate (D:20261201090000Z) >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000549 00000 n 
+0000000619 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R /Info 6 0 R >>
+startxref
+815
+%%EOF

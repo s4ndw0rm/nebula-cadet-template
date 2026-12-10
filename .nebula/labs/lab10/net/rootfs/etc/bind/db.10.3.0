@@ -1,0 +1,11 @@
+$TTL 3600
+@   IN SOA ns1.aurora.nebula. hostmaster.aurora.nebula. ( 2387031401 3600 600 86400 3600 )
+    IN NS  ns1.aurora.nebula.
+1 IN PTR router.aurora.nebula.
+3 IN PTR gw-03.aurora.nebula.
+10 IN PTR ns1.aurora.nebula.
+20 IN PTR intranet.aurora.nebula.
+30 IN PTR ops01.aurora.nebula.
+42 IN PTR soc-recon.aurora.nebula.
+50 IN PTR backup-old.aurora.nebula.
+60 IN PTR printer-l3.aurora.nebula.

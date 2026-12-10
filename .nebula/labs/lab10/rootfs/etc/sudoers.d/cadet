@@ -1,0 +1,1 @@
+cadet ALL=(root) NOPASSWD: /usr/bin/nmap

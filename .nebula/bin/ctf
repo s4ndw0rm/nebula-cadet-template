@@ -435,6 +435,38 @@ def lab_containers(lab):
     return [lab["container"]] + [svc["name"] for svc in lab.get("services", []) if not svc.get("build_only")]
 
 
+def lab_networks(lab):
+    return lab.get("networks", {})
+
+
+def create_networks(lab):
+    """Private networks of the lab: isolated from the internet and from the rest of the Codespace."""
+    for net, subnet in lab_networks(lab).items():
+        subprocess.run(["docker", "network", "rm", net], capture_output=True)
+        r = subprocess.run(["docker", "network", "create", "--internal", "--subnet", subnet,
+                            "--label", "nebula.lab=" + lab["id"], net], capture_output=True, text=True)
+        if r.returncode != 0:
+            die(f"Could not create the lab network {net}: " + r.stderr.strip())
+
+
+def remove_networks(lab):
+    for net in lab_networks(lab):
+        subprocess.run(["docker", "network", "rm", net], capture_output=True)
+
+
+def network_args(ips):
+    """First network goes in `docker run`; the rest are connected afterwards."""
+    first = next(iter(ips))
+    return ["--network", first, "--ip", ips[first]]
+
+
+def connect_more(container, ips):
+    for net, ip in list(ips.items())[1:]:
+        r = subprocess.run(["docker", "network", "connect", "--ip", ip, net, container], capture_output=True, text=True)
+        if r.returncode != 0:
+            die(f"Could not connect {container} to {net}: " + r.stderr.strip())
+
+
 def start_services(lab):
     for svc in lab.get("services", []):
         if svc.get("build_only"):            # an image that only has to exist (nothing runs)
@@ -444,7 +476,9 @@ def start_services(lab):
         ensure_image(svc["image"], os.path.join(lab["_dir"], svc.get("build", ".")), svc["name"])
         cmd = ["docker", "run", "-d", "--init", "--name", svc["name"],
                "--label", "nebula.lab=" + lab["id"]]
-        if svc.get("network") == "host":
+        if svc.get("ips"):
+            cmd += network_args(svc["ips"]) + ["--hostname", svc.get("hostname", svc["name"])]
+        elif svc.get("network") == "host":
             cmd += ["--network", "host"]       # services listen on 127.0.0.1 of this Codespace only
         else:
             cmd += ["--network", "none", "--hostname", svc.get("hostname", svc["name"])]
@@ -458,6 +492,8 @@ def start_services(lab):
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode != 0:
             die(f"Could not start {svc['name']}: " + r.stderr.strip())
+        if svc.get("ips"):
+            connect_more(svc["name"], svc["ips"])
 
 
 def start_workspace(lab, reset):
@@ -523,18 +559,23 @@ def cmd_start(args, reset=False):
         subprocess.run(["docker", "rm", "-f", n], capture_output=True)
 
     ensure_image(lab["image"], lab["_dir"], f"the {lab['id']} environment")
+    create_networks(lab)
 
     info(f"Launching {bold(lab['title'])} ...")
     cmd = ["docker", "run", "-d", "--init", "--name", name, "--hostname", lab.get("hostname", lab["id"]),
            "-e", f"NEBULA_USER={prof['login']}",
            "-v", f"{AGENT}:/usr/local/lib/nebula-agent:ro",
            "--label", "nebula.lab=" + lab["id"]]
-    if lab.get("network", "none") == "none":
+    if lab.get("ips"):
+        cmd += network_args(lab["ips"])
+    elif lab.get("network", "none") == "none":
         cmd += ["--network", "none"]
     cmd.append(lab["image"])
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         die("Could not start the lab: " + r.stderr.strip())
+    if lab.get("ips"):
+        connect_more(name, lab["ips"])
     start_services(lab)
 
     p = subprocess.run([AGENT, "plant", lab["id"], name], env=agent_env())
@@ -542,7 +583,9 @@ def cmd_start(args, reset=False):
         die("Could not prepare your personal flags (agent error). Try `ctf reset " + lab["id"] + "`.")
 
     print(green("✔ ") + "Environment ready. " + dim("Briefing: " + lab.get("briefing", "")))
-    if any(not s.get("build_only") for s in lab.get("services", [])):
+    if lab_networks(lab):
+        print(green("✔ ") + "The simulated network is up. " + dim("It only exists inside your Codespace."))
+    elif any(not s.get("build_only") for s in lab.get("services", [])):
         names = ", ".join(s["name"] for s in lab["services"] if not s.get("build_only"))
         print(green("✔ ") + f"Also running in your Codespace: {bold(names)} " + dim("(see them with: docker ps)"))
     print(dim("  Entering the lab... type `exit` to come back here.\n"))
@@ -584,6 +627,8 @@ def cmd_stop(args):
             names += lab_containers(lab)
     for n in names:
         subprocess.run(["docker", "rm", "-f", n], capture_output=True)
+    for lab in chosen:
+        remove_networks(lab)
     print(green("✔ ") + "Lab environment destroyed. Nothing of it exists anymore.")
     for lab in chosen:
         if lab.get("type") == "workspace" and lab.get("services") and os.path.isdir(workspace_dir(lab)):

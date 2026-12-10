@@ -1,0 +1,21 @@
+AUTHORIZATION - Level 3 network mapping
+=======================================
+
+Authorized by:  Cmdr. Amara Okafor, SOC Lead
+Team:           SOC cadets, workstation aurora-soc-recon (10.3.0.42)
+
+In scope:       10.3.0.0/24        Level 3 network
+                whois.mars         Mars Colony domain registry (whois queries only)
+
+Out of scope:   10.3.0.1           the station router
+                anything else      including the machine this lab runs on
+
+Allowed:        discovery and scanning only. No exploitation, no password guessing.
+Window:         during this lab session.
+
+DNS server:     ns1.aurora.nebula (10.3.0.10)
+
+Without this paper, everything you are about to do would be an attack.
+With it, it is an assessment. Keep it with you.
+
+                                        -- A. Okafor

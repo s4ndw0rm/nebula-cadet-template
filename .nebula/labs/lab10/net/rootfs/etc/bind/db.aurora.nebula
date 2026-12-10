@@ -1,0 +1,15 @@
+$TTL 3600
+@   IN SOA ns1.aurora.nebula. hostmaster.aurora.nebula. ( 2387031401 3600 600 86400 3600 )
+    IN NS  ns1.aurora.nebula.
+; Level 3 network
+router      IN A     10.3.0.1
+gw-03       IN A     10.3.0.3
+ns1         IN A     10.3.0.10
+intranet    IN A     10.3.0.20
+www         IN CNAME intranet
+ops01       IN A     10.3.0.30
+soc-recon   IN A     10.3.0.42
+backup-old  IN A     10.3.0.50
+printer-l3  IN A     10.3.0.60
+backup-old  IN TXT   "decommissioned 2386-11 - do not reuse IP"
+@           IN TXT   "Nebula Interstellar Cargo - Aurora Station Level 3"

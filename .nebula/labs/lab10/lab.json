@@ -1,0 +1,166 @@
+{
+  "id": "lab10",
+  "day": 11,
+  "title": "Reconnaissance - Mapping Level 3",
+  "briefing": "missions/lab10-recon.md",
+  "container": "nebula-lab10",
+  "image": "nebula/lab10:1",
+  "hostname": "aurora-soc-recon",
+  "user": "cadet",
+  "networks": {
+    "nebula-l3": "10.3.0.0/24",
+    "nebula-mars": "10.77.0.0/24"
+  },
+  "ips": {
+    "nebula-l3": "10.3.0.42",
+    "nebula-mars": "10.77.0.42"
+  },
+  "services": [
+    {
+      "name": "l3-ns1",
+      "image": "nebula/lab10-net:1",
+      "build": "net",
+      "hostname": "ns1",
+      "ips": {
+        "nebula-l3": "10.3.0.10"
+      },
+      "command": [
+        "ns1"
+      ]
+    },
+    {
+      "name": "l3-gw03",
+      "image": "nebula/lab10-net:1",
+      "build": "net",
+      "hostname": "gw-03",
+      "ips": {
+        "nebula-l3": "10.3.0.3"
+      },
+      "command": [
+        "gw03"
+      ]
+    },
+    {
+      "name": "l3-intranet",
+      "image": "nebula/lab10-net:1",
+      "build": "net",
+      "hostname": "intranet",
+      "ips": {
+        "nebula-l3": "10.3.0.20"
+      },
+      "command": [
+        "intranet"
+      ]
+    },
+    {
+      "name": "l3-ops01",
+      "image": "nebula/lab10-net:1",
+      "build": "net",
+      "hostname": "ops01",
+      "ips": {
+        "nebula-l3": "10.3.0.30"
+      },
+      "command": [
+        "ops01"
+      ]
+    },
+    {
+      "name": "l3-node7",
+      "image": "nebula/lab10-net:1",
+      "build": "net",
+      "hostname": "node7",
+      "ips": {
+        "nebula-l3": "10.3.0.77"
+      },
+      "command": [
+        "console"
+      ]
+    },
+    {
+      "name": "l3-whois",
+      "image": "nebula/lab10-net:1",
+      "build": "net",
+      "hostname": "whois",
+      "ips": {
+        "nebula-mars": "10.77.0.43"
+      },
+      "command": [
+        "whois"
+      ]
+    }
+  ],
+  "challenges": [
+    {
+      "id": "lab10-1",
+      "title": "Metadata Leak",
+      "points": 100,
+      "type": "answer",
+      "summary": "The intranet (http://intranet.aurora.nebula) publishes three documents. Download maintenance-calendar.xlsx and find the email address hidden in its metadata. Then: ctf answer lab10-1 <email>",
+      "hints": [
+        "Download a file with curl: `curl -O http://intranet.aurora.nebula/docs/maintenance-calendar.xlsx` (-O keeps the file name). Do it inside loot/.",
+        "`exiftool <file>` shows the metadata: who created the file, who changed it last, with which program.",
+        "Look at the lines Creator and Last Modified By. One of them is an email address."
+      ]
+    },
+    {
+      "id": "lab10-2",
+      "title": "Who Owns cdn-sync.mars?",
+      "points": 100,
+      "type": "answer",
+      "summary": "The suspicious domain from Lab 04 is registered in the Mars Colony registry. Ask whois.mars when it was created. Then: ctf answer lab10-2 <YYYY-MM-DD>",
+      "hints": [
+        "whois asks a registry who owns a domain. `.mars` is not a real domain ending, so tell whois which server to ask: -h",
+        "`whois -h whois.mars cdn-sync.mars`",
+        "Look for Creation Date. Answer only the date part: YYYY-MM-DD."
+      ]
+    },
+    {
+      "id": "lab10-3",
+      "title": "Zone Transfer",
+      "points": 150,
+      "type": "answer",
+      "summary": "ns1 is badly configured: it gives its whole list of names to anyone who asks. Get the zone aurora.nebula and count its hosts (A records). Then: ctf answer lab10-3 <number>",
+      "hints": [
+        "A zone transfer copies the full list of a DNS zone. `host -l aurora.nebula 10.3.0.10` or `dig axfr aurora.nebula @10.3.0.10`",
+        "Each host is an A record: the lines that say \"has address\" (host -l) or \"IN A\" (dig).",
+        "Let the computer count: `host -l aurora.nebula 10.3.0.10 | grep -c \"has address\"`"
+      ]
+    },
+    {
+      "id": "lab10-4",
+      "title": "Hidden Directory",
+      "points": 150,
+      "type": "flag",
+      "summary": "The intranet has a folder that no page links to. Find it with a word list and submit the key you find inside.",
+      "hints": [
+        "dirb tries every word of a list as a folder name: `dirb http://intranet.aurora.nebula`",
+        "Ignore what you already know (docs, index.html). Which folder is new?",
+        "Open it: `curl http://intranet.aurora.nebula/<folder>/`"
+      ]
+    },
+    {
+      "id": "lab10-5",
+      "title": "Every Port",
+      "points": 200,
+      "type": "flag",
+      "summary": "ops01 runs a service on a port nmap does not check by default. Find it, find out what it is, and submit the token it gives you.",
+      "hints": [
+        "By default nmap only checks the 1000 most common ports. `-p-` checks all 65535.",
+        "`nmap -p- -sV ops01.aurora.nebula` (-sV asks each port what service it is). The archive from challenge 4 also gives you a hint.",
+        "The port speaks HTTP: `curl http://ops01.aurora.nebula:<port>/`"
+      ]
+    },
+    {
+      "id": "lab10-6",
+      "title": "The Unregistered Device",
+      "points": 300,
+      "type": "flag",
+      "summary": "One machine in 10.3.0.0/24 answers, but it is not in the DNS zone. Find it, find out what it runs, and submit its console key.",
+      "hints": [
+        "`nmap -sn 10.3.0.0/24` only asks \"who is there?\" (no ports). Compare the list with the zone from challenge 3.",
+        "Machines in the zone have a name next to their IP in nmap. The one without a name is not registered.",
+        "Scan it: `nmap -sV <ip>`. One service speaks HTTP: `curl http://<ip>:<port>/`"
+      ]
+    }
+  ]
+}
