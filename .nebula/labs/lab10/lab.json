@@ -4,7 +4,7 @@
   "title": "Reconnaissance - Mapping Level 3",
   "briefing": "missions/lab10-recon.md",
   "container": "nebula-lab10",
-  "image": "nebula/lab10:1",
+  "image": "nebula/lab10:2",
   "hostname": "aurora-soc-recon",
   "user": "cadet",
   "networks": {
